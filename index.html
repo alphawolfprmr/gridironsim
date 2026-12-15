@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GridironSim — ESPN, Sleeper & Yahoo Alternate Standings & Median Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(21, 30, 46, 0.92), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(51, 65, 85, 0.55);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+    .playoff-cutline td {
+      border-bottom: 2px dashed #10b981 !important;
+      position: relative;
+    }
+    .tap-target {
+      min-height: 44px;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200 flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[64px] py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">GridironSim</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              ESPN • Sleeper • Yahoo
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400 truncate">Median, All-Play &amp; Custom Scoring Simulator</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Tasteful "Buy the Dev a Coffee" Button -->
+        <button onclick="openCoffeeModal()" class="tap-target px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-slate-800 text-amber-300/90 hover:text-amber-200 border border-slate-800 hover:border-amber-500/40 transition flex items-center gap-1.5" title="Support GridironSim">
+          <svg class="w-4 h-4 shrink-0 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zm4-4v2m4-2v2m4-2v2" />
+          </svg>
+          <span class="hidden sm:inline">Buy the dev a coffee</span>
+        </button>
+
+        <button id="btn-toggle-import" onclick="toggleImportDrawer()" class="tap-target px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Import</span>
+        </button>
+
+        <button onclick="loadDemoLeague('espn', true)" class="tap-target px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Demo</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-5 pb-16 space-y-5 sm:space-y-6">
+
+    <!-- Multi-Platform League Connection Panel (ESPN, Sleeper, Yahoo) -->
+    <section id="import-panel" class="glass-card rounded-2xl overflow-hidden transition-all">
+      <div class="p-4 sm:p-6 border-b border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <h2 class="text-base sm:text-lg font-bold text-white">Step 1: Choose Your Fantasy Platform</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Import any <strong>ESPN</strong>, <strong>Sleeper</strong>, or <strong>Yahoo</strong> league (`2018–2026`). Every season you import is saved to your Dynasty Tracker.
+          </p>
+        </div>
+
+        <!-- Mobile-First Full-Width Platform Switcher Tabs -->
+        <div class="grid grid-cols-3 sm:flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 w-full md:w-auto">
+          <button id="plat-tab-espn" onclick="switchPlatformTab('espn')" class="tap-target px-3 sm:px-4 py-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition flex items-center justify-center gap-1.5">
+            <span>ESPN</span>
+          </button>
+          <button id="plat-tab-sleeper" onclick="switchPlatformTab('sleeper')" class="tap-target px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+            <span>Sleeper</span>
+          </button>
+          <button id="plat-tab-yahoo" onclick="switchPlatformTab('yahoo')" class="tap-target px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+            <span>Yahoo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           PLATFORM 1: ESPN FANTASY IMPORT (MOBILE-FIRST & CRYSTAL CLEAR)
+           ===================================================================== -->
+      <div id="platform-panel-espn">
+        <!-- Always-Accessible Mobile vs Desktop Instruction Toggle -->
+        <div class="px-4 sm:px-6 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <span class="text-xs text-slate-300 font-medium">
+            Need help finding your ESPN League ID or importing a private league?
+          </span>
+          <button onclick="toggleCookieGuide()" class="tap-target w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+            <span>Step-by-Step Phone &amp; Desktop Guide</span>
+          </button>
+        </div>
+
+        <!-- Expandable ESPN Mobile & Desktop Guide -->
+        <div id="cookie-guide" class="mx-4 sm:mx-6 mt-4 rounded-xl bg-slate-950/95 border border-slate-800 p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="grid grid-cols-2 sm:flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 w-full sm:w-auto">
+              <button id="guide-tab-mobile" onclick="switchGuideDevice('mobile')" class="tap-target px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">
+                iPhone / Android
+              </button>
+              <button id="guide-tab-desktop" onclick="switchGuideDevice('desktop')" class="tap-target px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+                Mac / PC Browser
+              </button>
+            </div>
+            <button onclick="toggleCookieGuide()" class="text-xs text-slate-400 hover:text-white px-2 py-1 ml-auto">Hide Guide ✕</button>
+          </div>
+
+          <div id="guide-content-mobile" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step A: Find ID in ESPN Fantasy App</div>
+              <ol class="list-decimal list-inside text-slate-300 space-y-1 leading-relaxed">
+                <li>Open the <strong>ESPN Fantasy</strong> app and select your team.</li>
+                <li>Tap the <strong>League</strong> tab at the bottom, then tap <strong>League Info</strong> (or <strong>Settings</strong>).</li>
+                <li>Copy your numeric <strong>League ID</strong> (e.g., <span class="font-mono text-emerald-300">84920145</span>)—or tap the <strong>Share</strong> icon and paste the whole link below.</li>
+              </ol>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step B: Public vs. Private Leagues</div>
+              <p class="text-slate-300 leading-relaxed">
+                <strong>If your league is Public:</strong> Just paste your ID/link below and tap <strong>Sync Public League</strong>.<br><br>
+                <strong>If your league is Private:</strong> The ESPN app doesn't share login sessions with Safari/Chrome. Open <span class="font-mono text-amber-300">fantasy.espn.com</span> in your phone's browser and sign in once first.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step C: Copy &amp; Paste Private Data</div>
+              <ol class="list-decimal list-inside text-slate-300 space-y-1 leading-relaxed">
+                <li>Tap <strong>"Open My League Data in New Tab ↗"</strong> below.</li>
+                <li>A page of raw text will load. Tap &amp; hold anywhere on the text, tap <strong>Select All</strong>, then tap <strong>Copy</strong>.</li>
+                <li>Switch back to this tab, paste into the box below, and tap <strong>Import &amp; Simulate</strong>!</li>
+              </ol>
+            </div>
+          </div>
+
+          <div id="guide-content-desktop" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step A: Paste Your ESPN League URL</div>
+              <p class="text-slate-300 leading-relaxed">
+                Open your league on <span class="font-mono text-amber-300">fantasy.espn.com</span> and copy the browser URL (looks like <span class="font-mono text-slate-400">...league?leagueId=</span><span class="font-mono text-emerald-300 font-bold">12345678</span>). Paste the full URL below—GridironSim extracts the ID and Season automatically.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step B: 1-Tab Private League Copy</div>
+              <p class="text-slate-300 leading-relaxed">
+                While logged into ESPN in another tab, click <strong>"Open My League Data in New Tab ↗"</strong> below. Press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">Ctrl+A</kbd> (or <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">⌘+A</kbd>), then <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">Ctrl+C</kbd> (<kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">⌘+C</kbd>), and paste into the box on the right.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step C: Multi-Year Dynasty Archive</div>
+              <p class="text-slate-300 leading-relaxed">
+                Change the <strong>Season</strong> dropdown (<span class="font-mono text-amber-300">2018–2026</span>) and repeat the import for prior years—every season automatically combines inside your <strong>Dynasty / Multi-Year Tracker</strong> tab!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Smart League URL / ID Sync -->
+          <div class="lg:col-span-6 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">1. Enter ESPN League ID or Link</span>
+              <span class="text-[11px] text-slate-400">Auto-detects ID &amp; Year</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-medium text-slate-300 mb-1">ESPN League ID or Share Link <span class="text-rose-400">*</span></label>
+                <input id="input-league-id" type="text" inputmode="url" oninput="handleSmartLeagueInput(this.value)" placeholder="e.g. 12345678 or full ESPN link" class="tap-target w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Season</label>
+                <select id="input-year" onchange="updateDirectJsonLink()" class="tap-target w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-emerald-500">
+                  <option value="2026" selected>2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                  <option value="2023">2023</option>
+                  <option value="2022">2022</option>
+                  <option value="2021">2021</option>
+                  <option value="2020">2020</option>
+                  <option value="2019">2019</option>
+                  <option value="2018">2018</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Live Extracted League ID Pill -->
+            <div id="detected-league-pill" class="hidden items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
+              <span class="text-emerald-300 font-semibold flex items-center gap-1.5">
+                <span>✓</span>
+                <span id="detected-league-text">League ID Detected: —</span>
+              </span>
+              <button onclick="clearLeagueInput()" class="text-slate-400 hover:text-white text-xs underline px-2 py-1">Clear</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button id="btn-fetch-espn" onclick="fetchFromEspnApi()" class="tap-target w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Sync Public League</span>
+              </button>
+
+              <a id="btn-open-espn-json" href="https://fantasy.espn.com" target="_blank" rel="noopener noreferrer" onclick="return handleOpenJsonTabClick(event)" class="tap-target w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition flex items-center justify-center gap-1.5 text-center">
+                <span>Open My League Data in New Tab ↗</span>
+              </a>
+            </div>
+            <div id="api-status-text" class="text-xs text-slate-400"></div>
+          </div>
+
+          <!-- Right: Paste League Data -->
+          <div class="lg:col-span-6 lg:border-l lg:border-slate-800/80 lg:pl-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">2. Paste Private League Data (or CSV)</span>
+              <button onclick="copyEspnConsoleSnippet()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition">
+                Desktop Console Snippet
+              </button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              For <strong>Private Leagues</strong>: After tapping <strong>"Open My League Data in New Tab ↗"</strong>, copy all the text on that screen and paste it below:
+            </p>
+            <textarea id="input-raw-json" rows="3" placeholder='Tap here and paste copied ESPN league JSON (or CSV rows: TeamName,Wk1,Wk2,...)' class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 font-mono focus:outline-none focus:border-amber-500 custom-scrollbar"></textarea>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <span class="text-[11px] text-slate-500">100% private — your league data never leaves your phone/PC</span>
+              <button onclick="parsePastedData()" class="tap-target w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                Import &amp; Simulate
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           PLATFORM 2: SLEEPER 1-CLICK LIVE SYNC
+           ===================================================================== -->
+      <div id="platform-panel-sleeper" class="hidden p-4 sm:p-6 space-y-5">
+        <div class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs text-sky-200 leading-relaxed">
+          <strong>Direct API Sync (No Copy-Pasting Needed):</strong> Sleeper's open API fetches exact player-by-player box scores, so every scoring toggle (PPR, TE Premium, First Down Bonuses, 6-pt Pass TDs) recalculates your league's real player stats.
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Find Leagues by Sleeper Username -->
+          <div class="lg:col-span-6 space-y-3.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Option A: Find by Sleeper Username (Recommended)</span>
+            <p class="text-xs text-slate-400">
+              Type your Sleeper display username (found in your Sleeper app profile) and choose the season:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-medium text-slate-300 mb-1">Sleeper Username</label>
+                <input id="input-sleeper-user" type="text" placeholder="e.g. fantasycommish" class="tap-target w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Season</label>
+                <select id="input-sleeper-year" class="tap-target w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-emerald-500">
+                  <option value="2026" selected>2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                  <option value="2023">2023</option>
+                  <option value="2022">2022</option>
+                  <option value="2021">2021</option>
+                  <option value="2020">2020</option>
+                </select>
+              </div>
+            </div>
+            <button onclick="lookupSleeperUserLeagues()" class="tap-target w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition">
+              Find My Sleeper Leagues
+            </button>
+            <div id="sleeper-leagues-list" class="space-y-2 pt-1"></div>
+          </div>
+
+          <!-- Direct Sleeper League ID Import -->
+          <div class="lg:col-span-6 lg:border-l lg:border-slate-800/80 lg:pl-6 space-y-3.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Option B: Paste Sleeper League ID</span>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              In the Sleeper app: open your league &rarr; tap <strong>Settings</strong> (top right) &rarr; tap <strong>General</strong> &rarr; scroll to the bottom and tap <strong>League ID</strong> to copy it.
+            </p>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Sleeper League ID</label>
+              <input id="input-sleeper-league-id" type="text" inputmode="numeric" placeholder="e.g. 1048291049281945600" class="tap-target w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button onclick="importSleeperLeagueById()" class="tap-target w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                Load Sleeper League
+              </button>
+              <button onclick="loadDemoLeague('sleeper', true)" class="tap-target w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                Load Sample Sleeper League
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           PLATFORM 3: YAHOO FANTASY FOOTBALL IMPORT
+           ===================================================================== -->
+      <div id="platform-panel-yahoo" class="hidden">
+        <div class="px-4 sm:px-6 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <span class="text-xs text-slate-300 font-medium">
+            Yahoo requires you to be signed into Yahoo in your browser before opening the data link.
+          </span>
+          <button onclick="toggleYahooGuide()" class="tap-target w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+            <span>Step-by-Step Yahoo Phone &amp; Desktop Guide</span>
+          </button>
+        </div>
+
+        <!-- Expandable Yahoo Guide -->
+        <div id="yahoo-guide" class="mx-4 sm:mx-6 mt-4 rounded-xl bg-slate-950/95 border border-slate-800 p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">How to Import Any Yahoo Fantasy League</span>
+            <button onclick="toggleYahooGuide()" class="text-xs text-slate-400 hover:text-white px-2 py-1">Hide Guide ✕</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-purple-300">1. Find Your Yahoo League ID</div>
+              <p class="text-slate-300 leading-relaxed">
+                <strong>On Phone:</strong> Open <span class="font-mono text-amber-300">football.fantasysports.yahoo.com</span> in Safari/Chrome, log in, open your league, and copy the address bar URL (it ends in <span class="font-mono text-emerald-300 font-bold">/f1/123456</span>). Paste that URL below!
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-purple-300">2. On Desktop (14-Week Auto-Fetch)</div>
+              <p class="text-slate-300 leading-relaxed">
+                Open your Yahoo league page on a computer, press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">F12</kbd> &rarr; <strong>Console</strong>, and paste our <strong>Yahoo Console Fetcher</strong>. It pulls all 14 weeks automatically and copies the JSON!
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-purple-300">3. On Phone (Single-Tab JSON or CSV)</div>
+              <p class="text-slate-300 leading-relaxed">
+                Tap <strong>"Open Yahoo League JSON ↗"</strong> below while logged into Yahoo, tap &amp; hold &rarr; <strong>Select All &rarr; Copy</strong>, and paste into Step 2 (or paste CSV rows: <span class="font-mono text-slate-400">Team,Wk1,Wk2...</span>).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-400">1. Enter Yahoo League URL or ID</span>
+              <span id="yahoo-game-key-badge" class="text-[11px] font-mono text-slate-400">NFL Game Key: nfl (2026)</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-medium text-slate-300 mb-1">Yahoo League ID or URL <span class="text-rose-400">*</span></label>
+                <input id="input-yahoo-league-id" type="text" inputmode="url" oninput="handleSmartYahooInput(this.value)" placeholder="e.g. 123456 or .../f1/123456" class="tap-target w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-purple-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Season</label>
+                <select id="input-yahoo-year" onchange="updateYahooDirectJsonLink()" class="tap-target w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-purple-500">
+                  <option value="2026" selected>2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                  <option value="2023">2023</option>
+                  <option value="2022">2022</option>
+                  <option value="2021">2021</option>
+                  <option value="2020">2020</option>
+                  <option value="2019">2019</option>
+                  <option value="2018">2018</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="detected-yahoo-pill" class="hidden items-center justify-between px-3.5 py-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-xs">
+              <span class="text-purple-300 font-semibold flex items-center gap-1.5">
+                <span>✓</span>
+                <span id="detected-yahoo-text">Yahoo League Key: nfl.l.—</span>
+              </span>
+              <button onclick="clearYahooInput()" class="text-slate-400 hover:text-white text-xs underline px-2 py-1">Clear</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <a id="btn-open-yahoo-json" href="https://football.fantasysports.yahoo.com" target="_blank" rel="noopener noreferrer" onclick="return handleOpenYahooTabClick(event)" class="tap-target w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-lg shadow-purple-600/20 transition flex items-center justify-center gap-1.5 text-center">
+                <span>Open Yahoo League JSON ↗</span>
+              </a>
+
+              <button onclick="loadDemoLeague('yahoo', true)" class="tap-target w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                Load Sample Yahoo League
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 lg:border-l lg:border-slate-800/80 lg:pl-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">2. Paste Yahoo JSON or Weekly Scores</span>
+              <button onclick="copyYahooConsoleSnippet()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-purple-300 border border-slate-700 transition">
+                Copy Yahoo Console Fetcher
+              </button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Paste the output from the <strong>Yahoo Console Fetcher</strong>, the <strong>Open Yahoo League JSON</strong> tab, or CSV weekly scores:
+            </p>
+            <textarea id="input-yahoo-raw" rows="3" placeholder='Paste Yahoo JSON or CSV scores (TeamName,Wk1,Wk2,...)' class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 font-mono focus:outline-none focus:border-purple-500 custom-scrollbar"></textarea>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <span class="text-[11px] text-slate-500">Supports Yahoo v2 JSON, 14-week bundle &amp; CSV</span>
+              <button onclick="parseYahooPastedData()" class="tap-target w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                Import Yahoo League
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- League Header Banner & Quick Actions -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/70 border border-slate-800/80 rounded-2xl px-4 sm:px-5 py-4">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="platform-badge" class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            ESPN
+          </span>
+          <h2 id="league-title" class="text-lg sm:text-2xl font-black tracking-tight text-white">2026 JAC Memorial Fantasy League (Demo)</h2>
+          <span id="league-meta-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+            12 Teams • 14 Regular Season Weeks
+          </span>
+        </div>
+        <p id="league-subtitle" class="text-xs sm:text-sm text-slate-400 mt-1">
+          Comparing actual Head-to-Head outcomes against simulated scoring &amp; alternate standings rules.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button onclick="openScoringGuideModal()" class="tap-target px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Scoring &amp; Format Guide</span>
+        </button>
+        <button onclick="exportStandingsCsv()" class="tap-target px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Export CSV</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Comprehensive ESPN, Sleeper & Yahoo Scoring & Rules Engine -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+        <!-- Standings Format Selector -->
+        <div class="space-y-2 flex-1">
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-300">1. Standings Format Mode</label>
+            <button onclick="openScoringGuideModal('formats')" class="text-[11px] text-emerald-400 hover:underline font-semibold">What are these?</button>
+          </div>
+          <div id="mode-buttons" class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+            <button data-mode="h2h_median" onclick="setSimulationMode('h2h_median')" class="mode-btn tap-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
+              H2H + League Median
+            </button>
+            <button data-mode="h2h" onclick="setSimulationMode('h2h')" class="mode-btn tap-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+              Standard H2H
+            </button>
+            <button data-mode="median_only" onclick="setSimulationMode('median_only')" class="mode-btn tap-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+              Median-Only
+            </button>
+            <button data-mode="all_play" onclick="setSimulationMode('all_play')" class="mode-btn tap-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+              All-Play
+            </button>
+            <button data-mode="pf_only" onclick="setSimulationMode('pf_only')" class="mode-btn tap-target col-span-2 sm:col-span-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+              Pure Points For (PF)
+            </button>
+          </div>
+        </div>
+
+        <!-- Playoff Spots & Tiebreaker -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 shrink-0">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">2. Playoff Spots</label>
+            <div class="grid grid-cols-4 rounded-xl bg-slate-900 p-1 border border-slate-800">
+              <button onclick="setPlayoffSpots(4)" id="cutoff-4" class="cutoff-btn tap-target px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Top 4</button>
+              <button onclick="setPlayoffSpots(6)" id="cutoff-6" class="cutoff-btn tap-target px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">Top 6</button>
+              <button onclick="setPlayoffSpots(7)" id="cutoff-7" class="cutoff-btn tap-target px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Top 7</button>
+              <button onclick="setPlayoffSpots(8)" id="cutoff-8" class="cutoff-btn tap-target px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Top 8</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">3. Tiebreaker Rule</label>
+            <select id="select-tiebreaker" onchange="setTiebreakerRule(this.value)" class="tap-target w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-white focus:outline-none focus:border-emerald-500">
+              <option value="pf" selected>Total Points For (PF)</option>
+              <option value="pa">Points Against (Hardest Sched)</option>
+              <option value="all_play">All-Play Win %</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Reception & Passing Scoring Controls (Always Visible) -->
+      <div class="pt-4 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- PPR Setting -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">PPR (Points Per Reception)</label>
+            <button onclick="openScoringGuideModal('ppr')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button onclick="setScoringRule('ppr', 0)" id="ppr-0" class="ppr-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">0.0 Std</button>
+            <button onclick="setScoringRule('ppr', 0.5)" id="ppr-0.5" class="ppr-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">0.5 Half</button>
+            <button onclick="setScoringRule('ppr', 1)" id="ppr-1" class="ppr-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">1.0 Full</button>
+          </div>
+        </div>
+
+        <!-- TE Premium (TEP) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">TE Premium (TEP Bonus)</label>
+            <button onclick="openScoringGuideModal('tep')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button onclick="setScoringRule('tep', 0)" id="tep-0" class="tep-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">Off</button>
+            <button onclick="setScoringRule('tep', 0.5)" id="tep-0.5" class="tep-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+0.5 TE</button>
+            <button onclick="setScoringRule('tep', 1)" id="tep-1" class="tep-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+1.0 TE</button>
+          </div>
+        </div>
+
+        <!-- Passing TD Value -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Passing TD Value</label>
+            <button onclick="openScoringGuideModal('passtd')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button onclick="setScoringRule('passTd', 4)" id="passtd-4" class="passtd-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">4-Pt Pass TD</button>
+            <button onclick="setScoringRule('passTd', 6)" id="passtd-6" class="passtd-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">6-Pt Pass TD</button>
+          </div>
+        </div>
+
+        <!-- First Down Bonus (PPFD) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">1st Down Bonus (PPFD)</label>
+            <button onclick="openScoringGuideModal('ppfd')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button onclick="setScoringRule('ppfd', 0)" id="ppfd-0" class="ppfd-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">Off</button>
+            <button onclick="setScoringRule('ppfd', 0.5)" id="ppfd-0.5" class="ppfd-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+0.5 FD</button>
+            <button onclick="setScoringRule('ppfd', 1)" id="ppfd-1" class="ppfd-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+1.0 FD</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Advanced ESPN / Sleeper / Yahoo Scoring Modifiers -->
+      <div class="pt-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="toggleAdvancedScoring()" class="tap-target px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 transition flex items-center gap-2">
+            <span id="adv-scoring-arrow">▸</span>
+            <span>More ESPN / Sleeper / Yahoo Scoring Rules (INTs, Passing Yds, Milestone &amp; 40+ Yd Bonuses)</span>
+          </button>
+
+          <div class="flex items-center gap-3 text-xs">
+            <span id="scoring-basis-label" class="font-semibold text-emerald-400">Positional Box-Score Model</span>
+            <button onclick="resetScoringRules()" class="text-slate-400 hover:text-white underline font-medium px-2 py-1">Reset All</button>
+          </div>
+        </div>
+
+        <div id="advanced-scoring-panel" class="hidden mt-4 pt-4 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Interception Penalty -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Interception (INT)</label>
+              <button onclick="openScoringGuideModal('int')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button onclick="setScoringRule('intPts', -1)" id="int--1" class="int-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">-1 pt</button>
+              <button onclick="setScoringRule('intPts', -2)" id="int--2" class="int-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">-2 pts</button>
+              <button onclick="setScoringRule('intPts', -3)" id="int--3" class="int-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">-3 pts</button>
+            </div>
+          </div>
+
+          <!-- Passing Yardage Rate -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Passing Yards Rate</label>
+              <button onclick="openScoringGuideModal('passyd')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button onclick="setScoringRule('passYdPerPt', 25)" id="passyd-25" class="passyd-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">1 pt / 25 yds</button>
+              <button onclick="setScoringRule('passYdPerPt', 20)" id="passyd-20" class="passyd-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">1 pt / 20 yds</button>
+            </div>
+          </div>
+
+          <!-- 100 / 300 Yard Milestone Bonuses -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">100/300-Yd Milestones</label>
+              <button onclick="openScoringGuideModal('bonus')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button onclick="setScoringRule('bonus', false)" id="bonus-false" class="bonus-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">Off</button>
+              <button onclick="setScoringRule('bonus', true)" id="bonus-true" class="bonus-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+3pt Bonus</button>
+            </div>
+          </div>
+
+          <!-- 40+ Yard Big Play / TD Bonus -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">40+ Yd Big Play Bonus</label>
+              <button onclick="openScoringGuideModal('bigplay')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button onclick="setScoringRule('bigPlayBonus', false)" id="bigplay-false" class="bigplay-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">Off</button>
+              <button onclick="setScoringRule('bigPlayBonus', true)" id="bigplay-true" class="bigplay-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+2pt 40+ Yd</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Highlight Callout Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="glass-card rounded-2xl p-5 border-l-4 border-l-emerald-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Biggest Winner</span>
+          <span id="winner-delta-badge" class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300">+3 ▲</span>
+        </div>
+        <div id="winner-team-name" class="text-lg font-extrabold text-white mt-2 truncate">—</div>
+        <p id="winner-desc" class="text-xs text-slate-400 mt-1 leading-relaxed">Loading simulation impact...</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 border-l-4 border-l-rose-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-400">Schedule Merchant / Dropper</span>
+          <span id="loser-delta-badge" class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-rose-500/15 text-rose-300">-3 ▼</span>
+        </div>
+        <div id="loser-team-name" class="text-lg font-extrabold text-white mt-2 truncate">—</div>
+        <p id="loser-desc" class="text-xs text-slate-400 mt-1 leading-relaxed">Loading simulation impact...</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 border-l-4 border-l-amber-400">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Playoff Picture Shakeup</span>
+          <span id="shakeup-count-badge" class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-500/15 text-amber-300">0 Swaps</span>
+        </div>
+        <div id="shakeup-headline" class="text-sm font-bold text-white mt-2">No playoff teams changed</div>
+        <p id="shakeup-desc" class="text-xs text-slate-400 mt-1 leading-relaxed">Comparing Top 6 simulated seeds vs actual H2H standings.</p>
+      </div>
+    </section>
+
+    <!-- View Switcher Tabs: Standings Table | Weekly Median Heatmap | Multi-Year Dynasty Tracker -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
+      <div class="flex gap-5 sm:gap-6 overflow-x-auto">
+        <button id="tab-standings" onclick="switchViewTab('standings')" class="pb-3 text-sm font-bold border-b-2 border-emerald-500 text-white whitespace-nowrap transition">
+          Simulated Standings
+        </button>
+        <button id="tab-matrix" onclick="switchViewTab('matrix')" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+          Weekly Median Heatmap
+        </button>
+        <button id="tab-dynasty" onclick="switchViewTab('dynasty')" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-1.5">
+          <span>Dynasty / Multi-Year Tracker</span>
+          <span id="dynasty-count-pill" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-emerald-400">1 yr</span>
+        </button>
+      </div>
+      <div class="hidden md:flex items-center gap-4 text-xs text-slate-400 pb-2">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Top Half (+1 Med Win)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span> Bottom Half (+1 Med Loss)</span>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         VIEW 1: MAIN INTERACTIVE STANDINGS COMPARISON TABLE
+         ======================================================================= -->
+    <section id="view-standings" class="glass-card rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/40">
+        <div>
+          <h3 class="text-base font-bold text-white">Simulated League Standings</h3>
+          <p class="text-xs text-slate-400">Download or copy a broadcast-ready 2x Retina PNG graphic for your league chat.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportGraphic('standings', 'copy')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Copy Image</span>
+          </button>
+          <button onclick="exportGraphic('standings', 'download')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>Download Standings PNG</span>
+          </button>
+        </div>
+      </div>
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <th class="py-3.5 px-4 text-center">Sim Rank</th>
+              <th class="py-3.5 px-3 text-center">Shift</th>
+              <th class="py-3.5 px-4">Team / Manager</th>
+              <th class="py-3.5 px-3 text-center">Sim Record</th>
+              <th class="py-3.5 px-3 text-center">Actual H2H</th>
+              <th class="py-3.5 px-3 text-center">Median Rec</th>
+              <th class="py-3.5 px-3 text-center">All-Play</th>
+              <th class="py-3.5 px-3 text-right">Points For</th>
+              <th class="py-3.5 px-3 text-right">Points Agst</th>
+              <th class="py-3.5 px-3 text-center" title="Actual H2H Wins minus Expected All-Play Wins">Luck Index</th>
+              <th class="py-3.5 px-4 text-right">Playoff Status</th>
+            </tr>
+          </thead>
+          <tbody id="standings-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-slate-950/60 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <div>
+          <span class="font-semibold text-emerald-400">Dashed Green Line</span> = Playoff Cutline (Top <span id="footer-cutoff-num">6</span> seeds advance). Tiebreaker: Total Points For (PF).
+        </div>
+        <div>
+          <strong>Luck Index</strong> = Actual H2H Wins minus Expected Wins (based on weekly All-Play win %).
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         VIEW 2: WEEKLY MATRIX / HEATMAP VIEW
+         ======================================================================= -->
+    <section id="view-matrix" class="hidden glass-card rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-950/40">
+        <div>
+          <h3 class="text-base font-bold text-white">Weekly Scoreboard &amp; League Median Matrix</h3>
+          <p class="text-xs text-slate-400">Green cells beat that week's league median (+1 Median Win). Red cells finished in the bottom half (+1 Median Loss).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportGraphic('heatmap', 'copy')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Copy Image</span>
+          </button>
+          <button onclick="exportGraphic('heatmap', 'download')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>Download Heatmap PNG</span>
+          </button>
+        </div>
+      </div>
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead id="matrix-thead" class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400"></thead>
+          <tbody id="matrix-tbody" class="divide-y divide-slate-800/60 font-mono"></tbody>
+          <tfoot id="matrix-tfoot" class="bg-slate-950 border-t-2 border-slate-700 font-mono font-bold text-amber-400"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         VIEW 3: MULTI-YEAR HISTORICAL & DYNASTY TRACKER
+         ======================================================================= -->
+    <section id="view-dynasty" class="hidden glass-card rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/40">
+        <div>
+          <h3 class="text-base font-bold text-white">Multi-Year Historical &amp; Dynasty Tracker</h3>
+          <p class="text-xs text-slate-400">Every season you import (ESPN, Sleeper, or Yahoo) is saved locally in your browser to aggregate multi-year records &amp; lifetime schedule luck.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="clearDynastyArchive()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-300 border border-slate-700 transition">
+            Clear Saved Seasons
+          </button>
+        </div>
+      </div>
+
+      <!-- Saved Season Chips -->
+      <div id="dynasty-seasons-bar" class="px-5 py-3 bg-slate-900/60 border-b border-slate-800/80 flex flex-wrap items-center gap-2 text-xs"></div>
+
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <th class="py-3.5 px-4 text-center">All-Time Rank</th>
+              <th class="py-3.5 px-4">Manager / Franchise</th>
+              <th class="py-3.5 px-3 text-center">Seasons</th>
+              <th class="py-3.5 px-3 text-center">Combined (H2H+Med)</th>
+              <th class="py-3.5 px-3 text-center">Combined Win %</th>
+              <th class="py-3.5 px-3 text-center">All-Time H2H</th>
+              <th class="py-3.5 px-3 text-center">All-Time Median</th>
+              <th class="py-3.5 px-3 text-right">Total Points For</th>
+              <th class="py-3.5 px-4 text-center">Career Luck Index</th>
+            </tr>
+          </thead>
+          <tbody id="dynasty-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Community Footer with Coffee Link & Netlify Deploy Kit -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/90 py-6 px-4 sm:px-6 lg:px-8 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-bold text-slate-200">GridironSim</span>
+        <span>•</span>
+        <span>Client-side Fantasy Football Median &amp; Alternate Standings Engine</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        <button onclick="openDeployModal()" class="text-slate-400 hover:text-emerald-400 transition flex items-center gap-1.5 font-medium">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+          </svg>
+          <span>Netlify Deploy Kit</span>
+        </button>
+        <button onclick="openCoffeeModal()" class="text-slate-400 hover:text-amber-300 transition flex items-center gap-1.5 font-medium">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zm4-4v2m4-2v2m4-2v2" />
+          </svg>
+          <span>Buy the dev a coffee</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       MODAL 1: BUY THE DEV A COFFEE (TASTEFUL TIP JAR + CREATOR SETUP GUIDE)
+       ========================================================================= -->
+  <div id="coffee-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="glass-card rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 border border-slate-700/80 max-h-[92vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zm4-4v2m4-2v2m4-2v2" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Buy the Dev a Coffee</h3>
+            <p class="text-xs text-slate-400">100% free &amp; ad-free for the fantasy community</p>
+          </div>
+        </div>
+        <button onclick="closeCoffeeModal()" class="text-slate-400 hover:text-white text-sm px-2.5 py-1.5">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        If GridironSim settled a league argument or helped you prove you got robbed by schedule luck this year, feel free to leave a small tip to help keep the servers &amp; caffeine running!
+      </p>
+
+      <!-- Preset Tip Amount Selector -->
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Choose a Tip Amount</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="selectTipAmount(3)" id="tip-btn-3" class="tip-amt-btn tap-target py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition">$3 • Espresso</button>
+          <button onclick="selectTipAmount(5)" id="tip-btn-5" class="tip-amt-btn tap-target py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">$5 • Cold Brew</button>
+          <button onclick="selectTipAmount(10)" id="tip-btn-10" class="tip-amt-btn tap-target py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">$10 • Draft Fuel</button>
+        </div>
+      </div>
+
+      <!-- Creator Payment Link / Handle Display -->
+      <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-300 font-semibold">Creator Payment Link:</span>
+          <button onclick="copyTipHandle()" class="text-emerald-400 hover:text-emerald-300 font-semibold underline">Copy Link</button>
+        </div>
+        <input id="tip-handle-input" type="text" value="https://buymeacoffee.com/gridironsim" class="tap-target w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-amber-300 font-mono focus:outline-none focus:border-amber-500" />
+        <details class="text-[11px] text-slate-400 pt-1">
+          <summary class="cursor-pointer font-semibold text-slate-300 hover:text-white">How to connect your own Venmo / BuyMeACoffee / PayPal before launching</summary>
+          <ol class="list-decimal list-inside space-y-1 mt-2 text-slate-400 leading-relaxed">
+            <li>Create a free page at <strong>buymeacoffee.com</strong>, <strong>ko-fi.com</strong>, or use your personal <strong>venmo.com/u/YourName</strong> or <strong>paypal.me/YourName</strong> URL.</li>
+            <li>Open <span class="font-mono text-slate-200">index.html</span> in a text editor and search for <span class="font-mono text-amber-300">https://buymeacoffee.com/gridironsim</span>.</li>
+            <li>Replace both occurrences with your personal payment URL and save before uploading to Netlify.</li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 pt-1">
+        <button onclick="closeCoffeeModal()" class="tap-target w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Maybe Later</button>
+        <a id="tip-launch-link" href="https://buymeacoffee.com/gridironsim" target="_blank" rel="noopener noreferrer" onclick="handleTipLaunch()" class="tap-target w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition text-center">
+          Send $3 Coffee Tip ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: SCORING & STANDINGS FORMAT GUIDE (PLAIN-ENGLISH EXPLAINER)
+       ========================================================================= -->
+  <div id="scoring-guide-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="glass-card rounded-2xl max-w-3xl w-full p-5 sm:p-6 space-y-5 border border-slate-700/80 max-h-[92vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-white">Fantasy Standings &amp; Scoring Settings Explained</h3>
+          <p class="text-xs text-slate-400 mt-0.5">How each ESPN, Sleeper, and Yahoo rule works and how GridironSim calculates it.</p>
+        </div>
+        <button onclick="closeScoringGuideModal()" class="text-slate-400 hover:text-white text-sm px-2.5 py-1.5">✕</button>
+      </div>
+
+      <!-- Section 1: Standings Formats -->
+      <div class="space-y-2.5">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">1. Standings Format Modes</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">H2H + League Median (2 Games/Week)</div>
+            <p class="text-slate-300 leading-relaxed">
+              The gold-standard setting on Sleeper &amp; ESPN ("Bonus Wins/Losses"). Each week you play two games: <strong>1)</strong> your normal Head-to-Head opponent, and <strong>2)</strong> the League Median. Finish in the top half of weekly scorers for an extra Win; bottom half gets an extra Loss.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">All-Play (Every Team Every Week)</div>
+            <p class="text-slate-300 leading-relaxed">
+              Simulates playing every single team in your league simultaneously each week. In a 12-team league, the #1 scorer goes <strong>11–0</strong> that week, the 6th scorer goes <strong>6–5</strong>, and the lowest scorer goes <strong>0–11</strong>. Completely eliminates schedule luck.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">Median-Only &amp; Pure Points For (PF)</div>
+            <p class="text-slate-300 leading-relaxed">
+              <strong>Median-Only</strong> ignores H2H matchups and ranks solely by top-half weekly finishes. <strong>Pure Points For</strong> ranks strictly by total season points scored (rotisserie style).
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">Luck Index Explained</div>
+            <p class="text-slate-300 leading-relaxed">
+              <strong>Luck Index = Actual H2H Wins minus Expected Wins</strong> (based on your All-Play win %). A <strong>+2.5</strong> means your opponents underperformed against you, giving you 2.5 more wins than your scoring deserved; <strong>-2.5</strong> means you ran into buzzsaws all year.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Scoring Rules -->
+      <div class="space-y-2.5">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">2. Common ESPN, Sleeper &amp; Yahoo Scoring Rules</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">PPR (0.0 Standard / 0.5 Half / 1.0 Full)</div>
+            <p class="text-slate-300 leading-relaxed">
+              Awards <strong>0, 0.5, or 1.0 point</strong> per catch. Standard favors touchdown-heavy RBs; Full PPR boosts high-volume slot WRs and pass-catching backs.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">TE Premium (TEP: +0.5 or +1.0)</div>
+            <p class="text-slate-300 leading-relaxed">
+              Very popular in Sleeper leagues. Tight Ends receive an extra <strong>+0.5 or +1.0 pt</strong> on top of your base PPR (e.g., 1.5 or 2.0 total pts per TE catch) to make elite TEs as valuable as top WRs.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">Passing TDs (4-Pt vs 6-Pt) &amp; INTs (-1/-2/-3)</div>
+            <p class="text-slate-300 leading-relaxed">
+              <strong>6-Pt Pass TDs</strong> boost pocket passers (Burrow, Goff, Mahomes) relative to rushing QBs. Increasing <strong>INT penalties to -2 or -3</strong> punishes turnover-prone gunslingers.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">1st Down Bonuses (PPFD) &amp; Yardage Milestones</div>
+            <p class="text-slate-300 leading-relaxed">
+              <strong>PPFD (+0.5 / +1.0)</strong> rewards rushing &amp; receiving first downs (chain-movers) without inflating empty behind-the-line catches. <strong>Milestones (+3 pts)</strong> reward 100+ rush/rec yds or 300+ pass yds; <strong>40+ Yd Bonus (+2 pts)</strong> rewards explosive plays.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transparency Note on Calculation Method -->
+      <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 leading-relaxed">
+        <strong>How GridironSim Recalculates Scores:</strong> When you import via <strong>Sleeper</strong>, GridironSim fetches every starter's actual NFL player stats each week and recalculates exact box scores from scratch. For <strong>ESPN &amp; Yahoo</strong> imports (where raw player stat breakdowns aren't always bundled in the summary endpoint), GridironSim applies calibrated positional stat distributions to your team's weekly points.
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button onclick="closeScoringGuideModal()" class="tap-target px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: NETLIFY DEPLOYMENT KIT (1-CLICK PUBLIC ESPN PROXY)
+       ========================================================================= -->
+  <div id="deploy-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-2xl w-full p-6 space-y-4 border border-slate-700/80 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-white">Netlify Deployment Kit (1-Click Public ESPN Sync)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Drop these 3 files into Netlify so any user can load public ESPN leagues in 1 click without CORS issues.</p>
+        </div>
+        <button onclick="closeDeployModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-slate-300 space-y-1">
+        <div class="text-emerald-400 font-bold mb-1">Folder Structure:</div>
+        <div>gridironsim/</div>
+        <div>├── index.html  <span class="text-slate-500">(this file renamed to index.html)</span></div>
+        <div>├── netlify.toml</div>
+        <div>└── netlify/functions/espn.js</div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-400 font-mono">1. netlify.toml</span>
+          <button onclick="copyCodeBlock('deploy-toml-code')" class="text-xs text-emerald-400 hover:underline font-semibold">Copy netlify.toml</button>
+        </div>
+        <pre id="deploy-toml-code" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 overflow-x-auto">[functions]
+  directory = "netlify/functions"
+
+[[redirects]]
+  from = "/api/espn"
+  to = "/.netlify/functions/espn"
+  status = 200</pre>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-400 font-mono">2. netlify/functions/espn.js</span>
+          <button onclick="copyCodeBlock('deploy-fn-code')" class="text-xs text-emerald-400 hover:underline font-semibold">Copy espn.js</button>
+        </div>
+        <pre id="deploy-fn-code" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 overflow-x-auto">exports.handler = async (event) => {
+  const { leagueId, year = '2026' } = event.queryStringParameters || {};
+  if (!leagueId || !/^\d+$/.test(leagueId)) {
+    return { statusCode: 400, body: JSON.stringify({ error: 'Valid numeric leagueId required' }) };
+  }
+  const url = `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${year}/segments/0/leagues/${leagueId}?view=mTeam&view=mMatchup&view=mSettings`;
+  try {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const text = await res.text();
+    return {
+      statusCode: res.status,
+      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+      body: text
+    };
+  } catch (err) {
+    return { statusCode: 502, body: JSON.stringify({ error: err.message }) };
+  }
+};</pre>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button onclick="closeDeployModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // GLOBAL STATE & LOCALSTORAGE DYNASTY ARCHIVE
+    // =========================================================================
+    const DYNASTY_STORAGE_KEY = 'gridironsim_dynasty_seasons_v1';
+
+    // Yahoo NFL historical game keys (official Yahoo Fantasy Football game IDs)
+    const YAHOO_NFL_GAME_KEYS = {
+      '2026': 'nfl',
+      '2025': '449',
+      '2024': '423',
+      '2023': '414',
+      '2022': '406',
+      '2021': '399',
+      '2020': '390',
+      '2019': '380',
+      '2018': '371'
+    };
+
+    const state = {
+      platform: 'ESPN', // 'ESPN' | 'Sleeper' | 'Yahoo'
+      leagueName: '2026 JAC Memorial Fantasy League (Demo)',
+      seasonYear: 2026,
+      weeksCount: 14,
+      teams: [],
+      simMode: 'h2h_median',
+      playoffSpots: 6,
+      tiebreaker: 'pf', // 'pf' | 'pa' | 'all_play'
+      scoringRules: {
+        ppr: 1,
+        tep: 0,
+        passTd: 4,
+        ppfd: 0,
+        intPts: -2,
+        passYdPerPt: 25,
+        bonus: false,
+        bigPlayBonus: false
+      },
+      baselineRules: {
+        ppr: 1,
+        tep: 0,
+        passTd: 4,
+        ppfd: 0,
+        intPts: -2,
+        passYdPerPt: 25,
+        bonus: false,
+        bigPlayBonus: false
+      },
+      hasPositionalStats: true,
+      activeTab: 'standings',
+      lastSimulatedStandings: [],
+      lastWeeklyMedians: [],
+      dynastyArchive: {},
+      selectedTipAmount: 3
+    };
+
+    // =========================================================================
+    // TOAST NOTIFICATION HELPER (Never uses alert())
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+        warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+        info: 'bg-slate-900/95 border-slate-600 text-slate-200'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    // =========================================================================
+    // UI DRAWERS, PLATFORM TABS & MODALS
+    // =========================================================================
+    function toggleImportDrawer() {
+      document.getElementById('import-panel').classList.toggle('hidden');
+    }
+
+    function toggleCookieGuide() {
+      document.getElementById('cookie-guide').classList.toggle('hidden');
+    }
+
+    function toggleYahooGuide() {
+      document.getElementById('yahoo-guide').classList.toggle('hidden');
+    }
+
+    function switchPlatformTab(platform) {
+      const platforms = ['espn', 'sleeper', 'yahoo'];
+      platforms.forEach(p => {
+        const btn = document.getElementById(`plat-tab-${p}`);
+        const panel = document.getElementById(`platform-panel-${p}`);
+        if (p === platform) {
+          btn.className = p === 'yahoo'
+            ? 'px-3.5 py-2 rounded-lg text-xs font-extrabold bg-purple-600 text-white transition flex items-center gap-1.5'
+            : 'px-3.5 py-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition flex items-center gap-1.5';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    function switchGuideDevice(device) {
+      const mobileBtn = document.getElementById('guide-tab-mobile');
+      const desktopBtn = document.getElementById('guide-tab-desktop');
+      const mobileContent = document.getElementById('guide-content-mobile');
+      const desktopContent = document.getElementById('guide-content-desktop');
+
+      if (device === 'mobile') {
+        mobileBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition';
+        desktopBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        mobileContent.classList.remove('hidden');
+        desktopContent.classList.add('hidden');
+      } else {
+        desktopBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition';
+        mobileBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        desktopContent.classList.remove('hidden');
+        mobileContent.classList.add('hidden');
+      }
+    }
+
+    function switchViewTab(tab) {
+      state.activeTab = tab;
+      const tabs = ['standings', 'matrix', 'dynasty'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const view = document.getElementById(`view-${t}`);
+        if (t === tab) {
+          btn.className = 'pb-3 text-sm font-bold border-b-2 border-emerald-500 text-white whitespace-nowrap transition flex items-center gap-1.5';
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-1.5';
+          view.classList.add('hidden');
+        }
+      });
+      if (tab === 'dynasty') {
+        renderDynastyTracker();
+      }
+    }
+
+    // Coffee & Deploy Modals
+    function openCoffeeModal() {
+      document.getElementById('coffee-modal').classList.remove('hidden');
+    }
+    function closeCoffeeModal() {
+      document.getElementById('coffee-modal').classList.add('hidden');
+    }
+    function openScoringGuideModal() {
+      document.getElementById('scoring-guide-modal').classList.remove('hidden');
+    }
+    function closeScoringGuideModal() {
+      document.getElementById('scoring-guide-modal').classList.add('hidden');
+    }
+    function toggleAdvancedScoring() {
+      const panel = document.getElementById('advanced-scoring-panel');
+      const arrow = document.getElementById('adv-scoring-arrow');
+      panel.classList.toggle('hidden');
+      arrow.textContent = panel.classList.contains('hidden') ? '▸' : '▾';
+    }
+    function selectTipAmount(amt) {
+      state.selectedTipAmount = amt;
+      [3, 5, 10].forEach(n => {
+        const btn = document.getElementById(`tip-btn-${n}`);
+        btn.className = n === amt
+          ? 'tip-amt-btn py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition'
+          : 'tip-amt-btn py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+      document.getElementById('tip-launch-link').textContent = `Send $${amt} Coffee Tip ↗`;
+    }
+    function copyTipHandle() {
+      const val = document.getElementById('tip-handle-input').value.trim();
+      copyTextToClipboard(val);
+      showToast('Copied support link to clipboard!', 'success');
+    }
+    function handleTipLaunch() {
+      const baseHref = document.getElementById('tip-handle-input').value.trim() || 'https://buymeacoffee.com/gridironsim';
+      document.getElementById('tip-launch-link').href = baseHref;
+      showToast('Thank you for supporting GridironSim!', 'success');
+    }
+
+    function openDeployModal() {
+// ... existing code ... -->
+    function ingestCsvScores(csvText, platformLabel = 'CSV') {
+      const lines = csvText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) throw new Error('Need at least 2 teams in CSV.');
+
+      const parsedRows = lines.map((line, idx) => {
+        const parts = line.split(/,|\t/).map(p => p.trim());
+        const name = parts[0] || `Team ${idx + 1}`;
+        const scores = parts.slice(1).map(Number).filter(n => !isNaN(n));
+        return { name, scores };
+      }).filter(r => r.scores.length > 0);
+
+      if (parsedRows.length < 2) throw new Error('Could not find numeric weekly scores.');
+
+      const weeksCount = Math.min(...parsedRows.map(r => r.scores.length));
+      state.platform = platformLabel;
+      state.leagueName = `2026 Imported ${platformLabel} League`;
+      state.seasonYear = 2026;
+      state.weeksCount = weeksCount;
+      state.hasPositionalStats = false;
+      state.baselineRules = { ppr: 1, tep: 0, passTd: 4, ppfd: 0, intPts: -2, passYdPerPt: 25, bonus: false, bigPlayBonus: false };
+      state.scoringRules = { ...state.baselineRules };
+      state.teams = parsedRows.map((r, i) => ({
+        id: i + 1,
+        name: r.name,
+        owner: `${platformLabel} Manager`,
+        weeklyBaseScores: r.scores.slice(0, weeksCount),
+        weeklyStats: r.scores.slice(0, weeksCount).map(pts => buildEstimatedWeeklyStats(pts)),
+        opponents: Array(weeksCount).fill(null)
+      }));
+
+      syncRuleButtonsUI();
+      updateLeagueHeader();
+      runSimulation();
+      saveCurrentSeasonToDynasty();
+    }
+
+    // =========================================================================
+    // DEMO LEAGUE GENERATOR (SUPPORTS ESPN, SLEEPER & YAHOO PRESETS)
+    // =========================================================================
+    function loadDemoLeague(platform = 'espn', notify = false) {
+// ... existing code ... -->
+      document.getElementById('scoring-basis-label').textContent = state.hasPositionalStats
+        ? 'Exact Box-Score Model'
+        : 'Calibrated Positional Model';
+    }
+
+    function updateLeagueHeader() {
+      const badge = document.getElementById('platform-badge');
+// ... existing code ... -->
