@@ -1,0 +1,3516 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GridironSim — ESPN, Sleeper & Yahoo Alternate Standings & Median Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(21, 30, 46, 0.92), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(51, 65, 85, 0.55);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+    .playoff-cutline td {
+      border-bottom: 2px dashed #10b981 !important;
+      position: relative;
+    }
+    .tap-target {
+      min-height: 44px;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200 flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[64px] py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">GridironSim</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              ESPN • Sleeper • Yahoo
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400 truncate">Median, All-Play &amp; Custom Scoring Simulator</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Tasteful "Buy the Dev a Coffee" Button -->
+        <button onclick="openCoffeeModal()" class="tap-target px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-slate-800 text-amber-300/90 hover:text-amber-200 border border-slate-800 hover:border-amber-500/40 transition flex items-center gap-1.5" title="Support GridironSim">
+          <span class="text-sm leading-none">☕</span>
+          <span class="hidden sm:inline">Buy the dev a coffee</span>
+        </button>
+
+        <button id="btn-toggle-import" onclick="toggleImportDrawer()" class="tap-target px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Import</span>
+        </button>
+
+        <button onclick="loadDemoLeague('espn', true)" class="tap-target px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Demo</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-5 pb-16 space-y-5 sm:space-y-6">
+
+    <!-- Multi-Platform League Connection Panel (ESPN, Sleeper, Yahoo) -->
+    <section id="import-panel" class="glass-card rounded-2xl overflow-hidden transition-all">
+      <div class="p-4 sm:p-6 border-b border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <h2 class="text-base sm:text-lg font-bold text-white">Step 1: Choose Your Fantasy Platform</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Import any <strong>ESPN</strong>, <strong>Sleeper</strong>, or <strong>Yahoo</strong> league (`2018–2026`). Every season you import is saved to your Dynasty Tracker.
+          </p>
+        </div>
+
+        <!-- Mobile-First Full-Width Platform Switcher Tabs -->
+        <div class="grid grid-cols-3 sm:flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 w-full md:w-auto">
+          <button id="plat-tab-espn" onclick="switchPlatformTab('espn')" class="tap-target px-3 sm:px-4 py-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition flex items-center justify-center gap-1.5">
+            <span>ESPN</span>
+          </button>
+          <button id="plat-tab-sleeper" onclick="switchPlatformTab('sleeper')" class="tap-target px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+            <span>Sleeper</span>
+          </button>
+          <button id="plat-tab-yahoo" onclick="switchPlatformTab('yahoo')" class="tap-target px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+            <span>Yahoo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           PLATFORM 1: ESPN FANTASY IMPORT (MOBILE-FIRST & CRYSTAL CLEAR)
+           ===================================================================== -->
+      <div id="platform-panel-espn">
+        <!-- Always-Accessible Mobile vs Desktop Instruction Toggle -->
+        <div class="px-4 sm:px-6 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <span class="text-xs text-slate-300 font-medium">
+            Need help finding your ESPN League ID or importing a private league?
+          </span>
+          <button onclick="toggleCookieGuide()" class="tap-target w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition flex items-center justify-center gap-1.5">
+            <span>📖 Tap for Step-by-Step Phone &amp; Desktop Guide</span>
+          </button>
+        </div>
+
+        <!-- Expandable ESPN Mobile & Desktop Guide -->
+        <div id="cookie-guide" class="mx-4 sm:mx-6 mt-4 rounded-xl bg-slate-950/95 border border-slate-800 p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="grid grid-cols-2 sm:flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 w-full sm:w-auto">
+              <button id="guide-tab-mobile" onclick="switchGuideDevice('mobile')" class="tap-target px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">
+                📱 iPhone / Android
+              </button>
+              <button id="guide-tab-desktop" onclick="switchGuideDevice('desktop')" class="tap-target px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+                💻 Mac / PC Browser
+              </button>
+            </div>
+            <button onclick="toggleCookieGuide()" class="text-xs text-slate-400 hover:text-white px-2 py-1 ml-auto">Hide Guide ✕</button>
+          </div>
+
+          <div id="guide-content-mobile" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step A: Find ID in ESPN Fantasy App</div>
+              <ol class="list-decimal list-inside text-slate-300 space-y-1 leading-relaxed">
+                <li>Open the <strong>ESPN Fantasy</strong> app and select your team.</li>
+                <li>Tap the <strong>League</strong> tab at the bottom, then tap <strong>League Info</strong> (or the ⚙️ <strong>Settings</strong> gear).</li>
+                <li>Copy your numeric <strong>League ID</strong> (e.g., <span class="font-mono text-emerald-300">84920145</span>)—or tap the <strong>Share</strong> icon and paste the whole link below.</li>
+              </ol>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step B: Public vs. Private Leagues</div>
+              <p class="text-slate-300 leading-relaxed">
+                <strong>If your league is Public:</strong> Just paste your ID/link below and tap <strong>Sync Public League</strong>.<br><br>
+                <strong>If your league is Private:</strong> The ESPN app doesn't share login sessions with Safari/Chrome. Open <span class="font-mono text-amber-300">fantasy.espn.com</span> in your phone's browser and sign in once first.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step C: Copy &amp; Paste Private Data</div>
+              <ol class="list-decimal list-inside text-slate-300 space-y-1 leading-relaxed">
+                <li>Tap <strong>"Open My League Data in New Tab ↗"</strong> below.</li>
+                <li>A page of raw text will load. Tap &amp; hold anywhere on the text, tap <strong>Select All</strong>, then tap <strong>Copy</strong>.</li>
+                <li>Switch back to this tab, paste into the box below, and tap <strong>Import &amp; Simulate</strong>!</li>
+              </ol>
+            </div>
+          </div>
+
+          <div id="guide-content-desktop" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step A: Paste Your ESPN League URL</div>
+              <p class="text-slate-300 leading-relaxed">
+                Open your league on <span class="font-mono text-amber-300">fantasy.espn.com</span> and copy the browser URL (looks like <span class="font-mono text-slate-400">...league?leagueId=</span><span class="font-mono text-emerald-300 font-bold">12345678</span>). Paste the full URL below—GridironSim extracts the ID and Season automatically.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step B: 1-Tab Private League Copy</div>
+              <p class="text-slate-300 leading-relaxed">
+                While logged into ESPN in another tab, click <strong>"Open My League Data in New Tab ↗"</strong> below. Press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">Ctrl+A</kbd> (or <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">⌘+A</kbd>), then <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">Ctrl+C</kbd> (<kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">⌘+C</kbd>), and paste into the box on the right.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-400">Step C: Multi-Year Dynasty Archive</div>
+              <p class="text-slate-300 leading-relaxed">
+                Change the <strong>Season</strong> dropdown (<span class="font-mono text-amber-300">2018–2026</span>) and repeat the import for prior years—every season automatically combines inside your <strong>Dynasty / Multi-Year Tracker</strong> tab!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Smart League URL / ID Sync -->
+          <div class="lg:col-span-6 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">1. Enter ESPN League ID or Link</span>
+              <span class="text-[11px] text-slate-400">Auto-detects ID &amp; Year</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-medium text-slate-300 mb-1">ESPN League ID or Share Link <span class="text-rose-400">*</span></label>
+                <input id="input-league-id" type="text" inputmode="url" oninput="handleSmartLeagueInput(this.value)" placeholder="e.g. 12345678 or full ESPN link" class="tap-target w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Season</label>
+                <select id="input-year" onchange="updateDirectJsonLink()" class="tap-target w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-emerald-500">
+                  <option value="2026" selected>2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                  <option value="2023">2023</option>
+                  <option value="2022">2022</option>
+                  <option value="2021">2021</option>
+                  <option value="2020">2020</option>
+                  <option value="2019">2019</option>
+                  <option value="2018">2018</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Live Extracted League ID Pill -->
+            <div id="detected-league-pill" class="hidden items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
+              <span class="text-emerald-300 font-semibold flex items-center gap-1.5">
+                <span>✓</span>
+                <span id="detected-league-text">League ID Detected: —</span>
+              </span>
+              <button onclick="clearLeagueInput()" class="text-slate-400 hover:text-white text-xs underline px-2 py-1">Clear</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button id="btn-fetch-espn" onclick="fetchFromEspnApi()" class="tap-target w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Sync Public League</span>
+              </button>
+
+              <a id="btn-open-espn-json" href="https://fantasy.espn.com" target="_blank" rel="noopener noreferrer" onclick="return handleOpenJsonTabClick(event)" class="tap-target w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition flex items-center justify-center gap-1.5 text-center">
+                <span>Open My League Data in New Tab ↗</span>
+              </a>
+            </div>
+            <div id="api-status-text" class="text-xs text-slate-400"></div>
+          </div>
+
+          <!-- Right: Paste League Data -->
+          <div class="lg:col-span-6 lg:border-l lg:border-slate-800/80 lg:pl-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">2. Paste Private League Data (or CSV)</span>
+              <button onclick="copyEspnConsoleSnippet()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition">
+                Desktop Console Snippet
+              </button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              For <strong>Private Leagues</strong>: After tapping <strong>"Open My League Data in New Tab ↗"</strong>, copy all the text on that screen and paste it below:
+            </p>
+            <textarea id="input-raw-json" rows="3" placeholder='Tap here and paste copied ESPN league JSON (or CSV rows: TeamName,Wk1,Wk2,...)' class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 font-mono focus:outline-none focus:border-amber-500 custom-scrollbar"></textarea>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <span class="text-[11px] text-slate-500">100% private — your league data never leaves your phone/PC</span>
+              <button onclick="parsePastedData()" class="tap-target w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                Import &amp; Simulate
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           PLATFORM 2: SLEEPER 1-CLICK LIVE SYNC
+           ===================================================================== -->
+      <div id="platform-panel-sleeper" class="hidden p-4 sm:p-6 space-y-5">
+        <div class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs text-sky-200 leading-relaxed">
+          <strong>⚡ Easiest Sync (No Copy-Pasting Needed):</strong> Sleeper's API is open and fetches exact player-by-player box scores, so every scoring toggle (PPR, TE Premium, First Down Bonuses, 6-pt Pass TDs) recalculates your league's real player stats!
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Find Leagues by Sleeper Username -->
+          <div class="lg:col-span-6 space-y-3.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Option A: Find by Sleeper Username (Recommended)</span>
+            <p class="text-xs text-slate-400">
+              Type your Sleeper display username (found in your Sleeper app profile) and choose the season:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-medium text-slate-300 mb-1">Sleeper Username</label>
+                <input id="input-sleeper-user" type="text" placeholder="e.g. fantasycommish" class="tap-target w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Season</label>
+                <select id="input-sleeper-year" class="tap-target w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-emerald-500">
+                  <option value="2026" selected>2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                  <option value="2023">2023</option>
+                  <option value="2022">2022</option>
+                  <option value="2021">2021</option>
+                  <option value="2020">2020</option>
+                </select>
+              </div>
+            </div>
+            <button onclick="lookupSleeperUserLeagues()" class="tap-target w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition">
+              Find My Sleeper Leagues
+            </button>
+            <div id="sleeper-leagues-list" class="space-y-2 pt-1"></div>
+          </div>
+
+          <!-- Direct Sleeper League ID Import -->
+          <div class="lg:col-span-6 lg:border-l lg:border-slate-800/80 lg:pl-6 space-y-3.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Option B: Paste Sleeper League ID</span>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              In the Sleeper app: open your league &rarr; tap the ⚙️ <strong>Settings</strong> gear (top right) &rarr; tap <strong>General</strong> &rarr; scroll to the bottom and tap <strong>League ID</strong> to copy it.
+            </p>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Sleeper League ID</label>
+              <input id="input-sleeper-league-id" type="text" inputmode="numeric" placeholder="e.g. 1048291049281945600" class="tap-target w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button onclick="importSleeperLeagueById()" class="tap-target w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                Load Sleeper League
+              </button>
+              <button onclick="loadDemoLeague('sleeper', true)" class="tap-target w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                Load Sample Sleeper League
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           PLATFORM 3: YAHOO FANTASY FOOTBALL IMPORT
+           ===================================================================== -->
+      <div id="platform-panel-yahoo" class="hidden">
+        <div class="px-4 sm:px-6 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <span class="text-xs text-slate-300 font-medium">
+            Yahoo requires you to be signed into Yahoo in your browser before opening the data link.
+          </span>
+          <button onclick="toggleYahooGuide()" class="tap-target w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 transition flex items-center justify-center gap-1.5">
+            <span>📖 Tap for Step-by-Step Yahoo Phone &amp; Desktop Guide</span>
+          </button>
+        </div>
+
+        <!-- Expandable Yahoo Guide -->
+        <div id="yahoo-guide" class="mx-4 sm:mx-6 mt-4 rounded-xl bg-slate-950/95 border border-slate-800 p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">How to Import Any Yahoo Fantasy League</span>
+            <button onclick="toggleYahooGuide()" class="text-xs text-slate-400 hover:text-white px-2 py-1">Hide Guide ✕</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-purple-300">1. Find Your Yahoo League ID</div>
+              <p class="text-slate-300 leading-relaxed">
+                <strong>On Phone:</strong> Open <span class="font-mono text-amber-300">football.fantasysports.yahoo.com</span> in Safari/Chrome, log in, open your league, and copy the address bar URL (it ends in <span class="font-mono text-emerald-300 font-bold">/f1/123456</span>). Paste that URL below!
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-purple-300">2. On Desktop (14-Week Auto-Fetch)</div>
+              <p class="text-slate-300 leading-relaxed">
+                Open your Yahoo league page on a computer, press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">F12</kbd> &rarr; <strong>Console</strong>, and paste our <strong>Yahoo Console Fetcher</strong>. It pulls all 14 weeks automatically and copies the JSON!
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+              <div class="font-bold text-purple-300">3. On Phone (Single-Tab JSON or CSV)</div>
+              <p class="text-slate-300 leading-relaxed">
+                Tap <strong>"Open Yahoo League JSON ↗"</strong> below while logged into Yahoo, tap &amp; hold &rarr; <strong>Select All &rarr; Copy</strong>, and paste into Step 2 (or paste CSV rows: <span class="font-mono text-slate-400">Team,Wk1,Wk2...</span>).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-400">1. Enter Yahoo League URL or ID</span>
+              <span id="yahoo-game-key-badge" class="text-[11px] font-mono text-slate-400">NFL Game Key: nfl (2026)</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-medium text-slate-300 mb-1">Yahoo League ID or URL <span class="text-rose-400">*</span></label>
+                <input id="input-yahoo-league-id" type="text" inputmode="url" oninput="handleSmartYahooInput(this.value)" placeholder="e.g. 123456 or .../f1/123456" class="tap-target w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-purple-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Season</label>
+                <select id="input-yahoo-year" onchange="updateYahooDirectJsonLink()" class="tap-target w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-purple-500">
+                  <option value="2026" selected>2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                  <option value="2023">2023</option>
+                  <option value="2022">2022</option>
+                  <option value="2021">2021</option>
+                  <option value="2020">2020</option>
+                  <option value="2019">2019</option>
+                  <option value="2018">2018</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="detected-yahoo-pill" class="hidden items-center justify-between px-3.5 py-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-xs">
+              <span class="text-purple-300 font-semibold flex items-center gap-1.5">
+                <span>✓</span>
+                <span id="detected-yahoo-text">Yahoo League Key: nfl.l.—</span>
+              </span>
+              <button onclick="clearYahooInput()" class="text-slate-400 hover:text-white text-xs underline px-2 py-1">Clear</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <a id="btn-open-yahoo-json" href="https://football.fantasysports.yahoo.com" target="_blank" rel="noopener noreferrer" onclick="return handleOpenYahooTabClick(event)" class="tap-target w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-lg shadow-purple-600/20 transition flex items-center justify-center gap-1.5 text-center">
+                <span>Open Yahoo League JSON ↗</span>
+              </a>
+
+              <button onclick="loadDemoLeague('yahoo', true)" class="tap-target w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                Load Sample Yahoo League
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 lg:border-l lg:border-slate-800/80 lg:pl-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">2. Paste Yahoo JSON or Weekly Scores</span>
+              <button onclick="copyYahooConsoleSnippet()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-purple-300 border border-slate-700 transition">
+                Copy Yahoo Console Fetcher
+              </button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Paste the output from the <strong>Yahoo Console Fetcher</strong>, the <strong>Open Yahoo League JSON</strong> tab, or CSV weekly scores:
+            </p>
+            <textarea id="input-yahoo-raw" rows="3" placeholder='Paste Yahoo JSON or CSV scores (TeamName,Wk1,Wk2,...)' class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 font-mono focus:outline-none focus:border-purple-500 custom-scrollbar"></textarea>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <span class="text-[11px] text-slate-500">Supports Yahoo v2 JSON, 14-week bundle &amp; CSV</span>
+              <button onclick="parseYahooPastedData()" class="tap-target w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                Import Yahoo League
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- League Header Banner & Quick Actions -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/70 border border-slate-800/80 rounded-2xl px-4 sm:px-5 py-4">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="platform-badge" class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            ESPN
+          </span>
+          <h2 id="league-title" class="text-lg sm:text-2xl font-black tracking-tight text-white">2026 JAC Memorial Fantasy League (Demo)</h2>
+          <span id="league-meta-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+            12 Teams • 14 Regular Season Weeks
+          </span>
+        </div>
+        <p id="league-subtitle" class="text-xs sm:text-sm text-slate-400 mt-1">
+          Comparing actual Head-to-Head outcomes against simulated scoring &amp; alternate standings rules.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button onclick="openScoringGuideModal()" class="tap-target px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition flex items-center gap-1.5">
+          <span>ℹ️ Scoring &amp; Format Guide</span>
+        </button>
+        <button onclick="exportStandingsCsv()" class="tap-target px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Export CSV</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Comprehensive ESPN, Sleeper & Yahoo Scoring & Rules Engine -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+        <!-- Standings Format Selector -->
+        <div class="space-y-2 flex-1">
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-300">1. Standings Format Mode</label>
+            <button onclick="openScoringGuideModal('formats')" class="text-[11px] text-emerald-400 hover:underline font-semibold">What are these?</button>
+          </div>
+          <div id="mode-buttons" class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+            <button data-mode="h2h_median" onclick="setSimulationMode('h2h_median')" class="mode-btn tap-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
+              H2H + League Median
+            </button>
+            <button data-mode="h2h" onclick="setSimulationMode('h2h')" class="mode-btn tap-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+              Standard H2H
+            </button>
+            <button data-mode="median_only" onclick="setSimulationMode('median_only')" class="mode-btn tap-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+              Median-Only
+            </button>
+            <button data-mode="all_play" onclick="setSimulationMode('all_play')" class="mode-btn tap-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+              All-Play
+            </button>
+            <button data-mode="pf_only" onclick="setSimulationMode('pf_only')" class="mode-btn tap-target col-span-2 sm:col-span-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+              Pure Points For (PF)
+            </button>
+          </div>
+        </div>
+
+        <!-- Playoff Spots & Tiebreaker -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 shrink-0">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">2. Playoff Spots</label>
+            <div class="grid grid-cols-4 rounded-xl bg-slate-900 p-1 border border-slate-800">
+              <button onclick="setPlayoffSpots(4)" id="cutoff-4" class="cutoff-btn tap-target px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Top 4</button>
+              <button onclick="setPlayoffSpots(6)" id="cutoff-6" class="cutoff-btn tap-target px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">Top 6</button>
+              <button onclick="setPlayoffSpots(7)" id="cutoff-7" class="cutoff-btn tap-target px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Top 7</button>
+              <button onclick="setPlayoffSpots(8)" id="cutoff-8" class="cutoff-btn tap-target px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Top 8</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">3. Tiebreaker Rule</label>
+            <select id="select-tiebreaker" onchange="setTiebreakerRule(this.value)" class="tap-target w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-white focus:outline-none focus:border-emerald-500">
+              <option value="pf" selected>Total Points For (PF)</option>
+              <option value="pa">Points Against (Hardest Sched)</option>
+              <option value="all_play">All-Play Win %</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Reception & Passing Scoring Controls (Always Visible) -->
+      <div class="pt-4 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- PPR Setting -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">PPR (Points Per Reception)</label>
+            <button onclick="openScoringGuideModal('ppr')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button onclick="setScoringRule('ppr', 0)" id="ppr-0" class="ppr-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">0.0 Std</button>
+            <button onclick="setScoringRule('ppr', 0.5)" id="ppr-0.5" class="ppr-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">0.5 Half</button>
+            <button onclick="setScoringRule('ppr', 1)" id="ppr-1" class="ppr-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">1.0 Full</button>
+          </div>
+        </div>
+
+        <!-- TE Premium (TEP) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">TE Premium (TEP Bonus)</label>
+            <button onclick="openScoringGuideModal('tep')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button onclick="setScoringRule('tep', 0)" id="tep-0" class="tep-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">Off</button>
+            <button onclick="setScoringRule('tep', 0.5)" id="tep-0.5" class="tep-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+0.5 TE</button>
+            <button onclick="setScoringRule('tep', 1)" id="tep-1" class="tep-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+1.0 TE</button>
+          </div>
+        </div>
+
+        <!-- Passing TD Value -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Passing TD Value</label>
+            <button onclick="openScoringGuideModal('passtd')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button onclick="setScoringRule('passTd', 4)" id="passtd-4" class="passtd-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">4-Pt Pass TD</button>
+            <button onclick="setScoringRule('passTd', 6)" id="passtd-6" class="passtd-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">6-Pt Pass TD</button>
+          </div>
+        </div>
+
+        <!-- First Down Bonus (PPFD) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">1st Down Bonus (PPFD)</label>
+            <button onclick="openScoringGuideModal('ppfd')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button onclick="setScoringRule('ppfd', 0)" id="ppfd-0" class="ppfd-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">Off</button>
+            <button onclick="setScoringRule('ppfd', 0.5)" id="ppfd-0.5" class="ppfd-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+0.5 FD</button>
+            <button onclick="setScoringRule('ppfd', 1)" id="ppfd-1" class="ppfd-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+1.0 FD</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Advanced ESPN / Sleeper / Yahoo Scoring Modifiers -->
+      <div class="pt-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="toggleAdvancedScoring()" class="tap-target px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 transition flex items-center gap-2">
+            <span id="adv-scoring-arrow">▸</span>
+            <span>More ESPN / Sleeper / Yahoo Scoring Rules (INTs, Passing Yds, Milestone &amp; 40+ Yd Bonuses)</span>
+          </button>
+
+          <div class="flex items-center gap-3 text-xs">
+            <span id="scoring-basis-label" class="font-semibold text-emerald-400">Positional Box-Score Model</span>
+            <button onclick="resetScoringRules()" class="text-slate-400 hover:text-white underline font-medium px-2 py-1">Reset All</button>
+          </div>
+        </div>
+
+        <div id="advanced-scoring-panel" class="hidden mt-4 pt-4 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Interception Penalty -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Interception (INT)</label>
+              <button onclick="openScoringGuideModal('int')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button onclick="setScoringRule('intPts', -1)" id="int--1" class="int-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">-1 pt</button>
+              <button onclick="setScoringRule('intPts', -2)" id="int--2" class="int-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">-2 pts</button>
+              <button onclick="setScoringRule('intPts', -3)" id="int--3" class="int-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">-3 pts</button>
+            </div>
+          </div>
+
+          <!-- Passing Yardage Rate -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Passing Yards Rate</label>
+              <button onclick="openScoringGuideModal('passyd')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button onclick="setScoringRule('passYdPerPt', 25)" id="passyd-25" class="passyd-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">1 pt / 25 yds</button>
+              <button onclick="setScoringRule('passYdPerPt', 20)" id="passyd-20" class="passyd-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">1 pt / 20 yds</button>
+            </div>
+          </div>
+
+          <!-- 100 / 300 Yard Milestone Bonuses -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">100/300-Yd Milestones</label>
+              <button onclick="openScoringGuideModal('bonus')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button onclick="setScoringRule('bonus', false)" id="bonus-false" class="bonus-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">Off</button>
+              <button onclick="setScoringRule('bonus', true)" id="bonus-true" class="bonus-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+3pt Bonus</button>
+            </div>
+          </div>
+
+          <!-- 40+ Yard Big Play / TD Bonus -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300">40+ Yd Big Play Bonus</label>
+              <button onclick="openScoringGuideModal('bigplay')" class="text-[11px] text-amber-400 hover:underline">Explain</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button onclick="setScoringRule('bigPlayBonus', false)" id="bigplay-false" class="bigplay-btn tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">Off</button>
+              <button onclick="setScoringRule('bigPlayBonus', true)" id="bigplay-true" class="bigplay-btn tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">+2pt 40+ Yd</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Highlight Callout Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="glass-card rounded-2xl p-5 border-l-4 border-l-emerald-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Biggest Winner</span>
+          <span id="winner-delta-badge" class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300">+3 ▲</span>
+        </div>
+        <div id="winner-team-name" class="text-lg font-extrabold text-white mt-2 truncate">—</div>
+        <p id="winner-desc" class="text-xs text-slate-400 mt-1 leading-relaxed">Loading simulation impact...</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 border-l-4 border-l-rose-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-400">Schedule Merchant / Dropper</span>
+          <span id="loser-delta-badge" class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-rose-500/15 text-rose-300">-3 ▼</span>
+        </div>
+        <div id="loser-team-name" class="text-lg font-extrabold text-white mt-2 truncate">—</div>
+        <p id="loser-desc" class="text-xs text-slate-400 mt-1 leading-relaxed">Loading simulation impact...</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 border-l-4 border-l-amber-400">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Playoff Picture Shakeup</span>
+          <span id="shakeup-count-badge" class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-500/15 text-amber-300">0 Swaps</span>
+        </div>
+        <div id="shakeup-headline" class="text-sm font-bold text-white mt-2">No playoff teams changed</div>
+        <p id="shakeup-desc" class="text-xs text-slate-400 mt-1 leading-relaxed">Comparing Top 6 simulated seeds vs actual H2H standings.</p>
+      </div>
+    </section>
+
+    <!-- View Switcher Tabs: Standings Table | Weekly Median Heatmap | Multi-Year Dynasty Tracker -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
+      <div class="flex gap-5 sm:gap-6 overflow-x-auto">
+        <button id="tab-standings" onclick="switchViewTab('standings')" class="pb-3 text-sm font-bold border-b-2 border-emerald-500 text-white whitespace-nowrap transition">
+          Simulated Standings
+        </button>
+        <button id="tab-matrix" onclick="switchViewTab('matrix')" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+          Weekly Median Heatmap
+        </button>
+        <button id="tab-dynasty" onclick="switchViewTab('dynasty')" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-1.5">
+          <span>Dynasty / Multi-Year Tracker</span>
+          <span id="dynasty-count-pill" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-emerald-400">1 yr</span>
+        </button>
+      </div>
+      <div class="hidden md:flex items-center gap-4 text-xs text-slate-400 pb-2">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Top Half (+1 Med Win)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span> Bottom Half (+1 Med Loss)</span>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         VIEW 1: MAIN INTERACTIVE STANDINGS COMPARISON TABLE
+         ======================================================================= -->
+    <section id="view-standings" class="glass-card rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/40">
+        <div>
+          <h3 class="text-base font-bold text-white">Simulated League Standings</h3>
+          <p class="text-xs text-slate-400">Download or copy a broadcast-ready 2x Retina PNG graphic for your league chat.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportGraphic('standings', 'copy')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Copy Image</span>
+          </button>
+          <button onclick="exportGraphic('standings', 'download')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>Download Standings PNG</span>
+          </button>
+        </div>
+      </div>
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <th class="py-3.5 px-4 text-center">Sim Rank</th>
+              <th class="py-3.5 px-3 text-center">Shift</th>
+              <th class="py-3.5 px-4">Team / Manager</th>
+              <th class="py-3.5 px-3 text-center">Sim Record</th>
+              <th class="py-3.5 px-3 text-center">Actual H2H</th>
+              <th class="py-3.5 px-3 text-center">Median Rec</th>
+              <th class="py-3.5 px-3 text-center">All-Play</th>
+              <th class="py-3.5 px-3 text-right">Points For</th>
+              <th class="py-3.5 px-3 text-right">Points Agst</th>
+              <th class="py-3.5 px-3 text-center" title="Actual H2H Wins minus Expected All-Play Wins">Luck Index</th>
+              <th class="py-3.5 px-4 text-right">Playoff Status</th>
+            </tr>
+          </thead>
+          <tbody id="standings-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-slate-950/60 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <div>
+          <span class="font-semibold text-emerald-400">Dashed Green Line</span> = Playoff Cutline (Top <span id="footer-cutoff-num">6</span> seeds advance). Tiebreaker: Total Points For (PF).
+        </div>
+        <div>
+          <strong>Luck Index</strong> = Actual H2H Wins minus Expected Wins (based on weekly All-Play win %).
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         VIEW 2: WEEKLY MATRIX / HEATMAP VIEW
+         ======================================================================= -->
+    <section id="view-matrix" class="hidden glass-card rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-950/40">
+        <div>
+          <h3 class="text-base font-bold text-white">Weekly Scoreboard &amp; League Median Matrix</h3>
+          <p class="text-xs text-slate-400">Green cells beat that week's league median (+1 Median Win). Red cells finished in the bottom half (+1 Median Loss).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportGraphic('heatmap', 'copy')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Copy Image</span>
+          </button>
+          <button onclick="exportGraphic('heatmap', 'download')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>Download Heatmap PNG</span>
+          </button>
+        </div>
+      </div>
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead id="matrix-thead" class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400"></thead>
+          <tbody id="matrix-tbody" class="divide-y divide-slate-800/60 font-mono"></tbody>
+          <tfoot id="matrix-tfoot" class="bg-slate-950 border-t-2 border-slate-700 font-mono font-bold text-amber-400"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         VIEW 3: MULTI-YEAR HISTORICAL & DYNASTY TRACKER
+         ======================================================================= -->
+    <section id="view-dynasty" class="hidden glass-card rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/40">
+        <div>
+          <h3 class="text-base font-bold text-white">Multi-Year Historical &amp; Dynasty Tracker</h3>
+          <p class="text-xs text-slate-400">Every season you import (ESPN, Sleeper, or Yahoo) is saved locally in your browser to aggregate multi-year records &amp; lifetime schedule luck.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="clearDynastyArchive()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-300 border border-slate-700 transition">
+            Clear Saved Seasons
+          </button>
+        </div>
+      </div>
+
+      <!-- Saved Season Chips -->
+      <div id="dynasty-seasons-bar" class="px-5 py-3 bg-slate-900/60 border-b border-slate-800/80 flex flex-wrap items-center gap-2 text-xs"></div>
+
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <th class="py-3.5 px-4 text-center">All-Time Rank</th>
+              <th class="py-3.5 px-4">Manager / Franchise</th>
+              <th class="py-3.5 px-3 text-center">Seasons</th>
+              <th class="py-3.5 px-3 text-center">Combined (H2H+Med)</th>
+              <th class="py-3.5 px-3 text-center">Combined Win %</th>
+              <th class="py-3.5 px-3 text-center">All-Time H2H</th>
+              <th class="py-3.5 px-3 text-center">All-Time Median</th>
+              <th class="py-3.5 px-3 text-right">Total Points For</th>
+              <th class="py-3.5 px-4 text-center">Career Luck Index</th>
+            </tr>
+          </thead>
+          <tbody id="dynasty-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Community Footer with Coffee Link & Netlify Deploy Kit -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/90 py-6 px-4 sm:px-6 lg:px-8 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-bold text-slate-200">GridironSim</span>
+        <span>•</span>
+        <span>Client-side Fantasy Football Median &amp; Alternate Standings Engine</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        <button onclick="openDeployModal()" class="text-slate-400 hover:text-emerald-400 transition flex items-center gap-1.5 font-medium">
+          <span>🚀 Netlify Deploy Kit</span>
+        </button>
+        <button onclick="openCoffeeModal()" class="text-slate-400 hover:text-amber-300 transition flex items-center gap-1.5 font-medium">
+          <span>☕ Buy the dev a coffee</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       MODAL 1: BUY THE DEV A COFFEE (TASTEFUL TIP JAR + CREATOR SETUP GUIDE)
+       ========================================================================= -->
+  <div id="coffee-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="glass-card rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 border border-slate-700/80 max-h-[92vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl">
+            ☕
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Buy the Dev a Coffee</h3>
+            <p class="text-xs text-slate-400">100% free &amp; ad-free for the fantasy community</p>
+          </div>
+        </div>
+        <button onclick="closeCoffeeModal()" class="text-slate-400 hover:text-white text-sm px-2.5 py-1.5">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        If GridironSim settled a league argument or helped you prove you got robbed by schedule luck this year, feel free to leave a small tip to help keep the servers &amp; caffeine running!
+      </p>
+
+      <!-- Preset Tip Amount Selector -->
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Choose a Tip Amount</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="selectTipAmount(3)" id="tip-btn-3" class="tip-amt-btn tap-target py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition">$3 • Espresso</button>
+          <button onclick="selectTipAmount(5)" id="tip-btn-5" class="tip-amt-btn tap-target py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">$5 • Cold Brew</button>
+          <button onclick="selectTipAmount(10)" id="tip-btn-10" class="tip-amt-btn tap-target py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">$10 • Draft Fuel</button>
+        </div>
+      </div>
+
+      <!-- Creator Payment Link / Handle Display -->
+      <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-300 font-semibold">Creator Payment Link:</span>
+          <button onclick="copyTipHandle()" class="text-emerald-400 hover:text-emerald-300 font-semibold underline">Copy Link</button>
+        </div>
+        <input id="tip-handle-input" type="text" value="https://buymeacoffee.com/gridironsim" class="tap-target w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-amber-300 font-mono focus:outline-none focus:border-amber-500" />
+        <details class="text-[11px] text-slate-400 pt-1">
+          <summary class="cursor-pointer font-semibold text-slate-300 hover:text-white">How to connect your own Venmo / BuyMeACoffee / PayPal before launching</summary>
+          <ol class="list-decimal list-inside space-y-1 mt-2 text-slate-400 leading-relaxed">
+            <li>Create a free page at <strong>buymeacoffee.com</strong>, <strong>ko-fi.com</strong>, or use your personal <strong>venmo.com/u/YourName</strong> or <strong>paypal.me/YourName</strong> URL.</li>
+            <li>Open <span class="font-mono text-slate-200">index.html</span> in a text editor and search for <span class="font-mono text-amber-300">https://buymeacoffee.com/gridironsim</span>.</li>
+            <li>Replace both occurrences with your personal payment URL and save before uploading to Netlify.</li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 pt-1">
+        <button onclick="closeCoffeeModal()" class="tap-target w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Maybe Later</button>
+        <a id="tip-launch-link" href="https://buymeacoffee.com/gridironsim" target="_blank" rel="noopener noreferrer" onclick="handleTipLaunch()" class="tap-target w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition text-center">
+          Send $3 Coffee Tip ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: SCORING & STANDINGS FORMAT GUIDE (PLAIN-ENGLISH EXPLAINER)
+       ========================================================================= -->
+  <div id="scoring-guide-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="glass-card rounded-2xl max-w-3xl w-full p-5 sm:p-6 space-y-5 border border-slate-700/80 max-h-[92vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-white">ℹ️ Fantasy Standings &amp; Scoring Settings Explained</h3>
+          <p class="text-xs text-slate-400 mt-0.5">How each ESPN, Sleeper, and Yahoo rule works and how GridironSim calculates it.</p>
+        </div>
+        <button onclick="closeScoringGuideModal()" class="text-slate-400 hover:text-white text-sm px-2.5 py-1.5">✕</button>
+      </div>
+
+      <!-- Section 1: Standings Formats -->
+      <div class="space-y-2.5">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">1. Standings Format Modes</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">H2H + League Median (2 Games/Week)</div>
+            <p class="text-slate-300 leading-relaxed">
+              The gold-standard setting on Sleeper &amp; ESPN ("Bonus Wins/Losses"). Each week you play two games: <strong>1)</strong> your normal Head-to-Head opponent, and <strong>2)</strong> the League Median. Finish in the top half of weekly scorers for an extra Win; bottom half gets an extra Loss.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">All-Play (Every Team Every Week)</div>
+            <p class="text-slate-300 leading-relaxed">
+              Simulates playing every single team in your league simultaneously each week. In a 12-team league, the #1 scorer goes <strong>11–0</strong> that week, the 6th scorer goes <strong>6–5</strong>, and the lowest scorer goes <strong>0–11</strong>. Completely eliminates schedule luck.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">Median-Only &amp; Pure Points For (PF)</div>
+            <p class="text-slate-300 leading-relaxed">
+              <strong>Median-Only</strong> ignores H2H matchups and ranks solely by top-half weekly finishes. <strong>Pure Points For</strong> ranks strictly by total season points scored (rotisserie style).
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">Luck Index Explained</div>
+            <p class="text-slate-300 leading-relaxed">
+              <strong>Luck Index = Actual H2H Wins minus Expected Wins</strong> (based on your All-Play win %). A <strong>+2.5</strong> means your opponents underperformed against you, giving you 2.5 more wins than your scoring deserved; <strong>-2.5</strong> means you ran into buzzsaws all year.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Scoring Rules -->
+      <div class="space-y-2.5">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">2. Common ESPN, Sleeper &amp; Yahoo Scoring Rules</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">PPR (0.0 Standard / 0.5 Half / 1.0 Full)</div>
+            <p class="text-slate-300 leading-relaxed">
+              Awards <strong>0, 0.5, or 1.0 point</strong> per catch. Standard favors touchdown-heavy RBs; Full PPR boosts high-volume slot WRs and pass-catching backs.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">TE Premium (TEP: +0.5 or +1.0)</div>
+            <p class="text-slate-300 leading-relaxed">
+              Very popular in Sleeper leagues. Tight Ends receive an extra <strong>+0.5 or +1.0 pt</strong> on top of your base PPR (e.g., 1.5 or 2.0 total pts per TE catch) to make elite TEs as valuable as top WRs.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">Passing TDs (4-Pt vs 6-Pt) &amp; INTs (-1/-2/-3)</div>
+            <p class="text-slate-300 leading-relaxed">
+              <strong>6-Pt Pass TDs</strong> boost pocket passers (Burrow, Goff, Mahomes) relative to rushing QBs. Increasing <strong>INT penalties to -2 or -3</strong> punishes turnover-prone gunslingers.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="font-bold text-white mb-1">1st Down Bonuses (PPFD) &amp; Yardage Milestones</div>
+            <p class="text-slate-300 leading-relaxed">
+              <strong>PPFD (+0.5 / +1.0)</strong> rewards rushing &amp; receiving first downs (chain-movers) without inflating empty behind-the-line catches. <strong>Milestones (+3 pts)</strong> reward 100+ rush/rec yds or 300+ pass yds; <strong>40+ Yd Bonus (+2 pts)</strong> rewards explosive plays.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transparency Note on Calculation Method -->
+      <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 leading-relaxed">
+        <strong>How GridironSim Recalculates Scores:</strong> When you import via <strong>Sleeper</strong>, GridironSim fetches every starter's actual NFL player stats each week and recalculates exact box scores from scratch. For <strong>ESPN &amp; Yahoo</strong> imports (where raw player stat breakdowns aren't always bundled in the summary endpoint), GridironSim applies calibrated positional stat distributions to your team's weekly points.
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button onclick="closeScoringGuideModal()" class="tap-target px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: NETLIFY DEPLOYMENT KIT (1-CLICK PUBLIC ESPN PROXY)
+       ========================================================================= -->
+  <div id="coffee-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-6 space-y-5 border border-slate-700/80">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl">
+            ☕
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Buy the Dev a Coffee</h3>
+            <p class="text-xs text-slate-400">100% free &amp; ad-free for the fantasy community</p>
+          </div>
+        </div>
+        <button onclick="closeCoffeeModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        If GridironSim settled a league argument or helped you prove you got robbed by schedule luck this year, feel free to leave a small tip to help keep the servers &amp; caffeine running!
+      </p>
+
+      <!-- Preset Tip Amount Selector -->
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Choose a Tip Amount</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="selectTipAmount(3)" id="tip-btn-3" class="tip-amt-btn py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition">$3 • Espresso</button>
+          <button onclick="selectTipAmount(5)" id="tip-btn-5" class="tip-amt-btn py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">$5 • Cold Brew</button>
+          <button onclick="selectTipAmount(10)" id="tip-btn-10" class="tip-amt-btn py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">$10 • Draft Fuel</button>
+        </div>
+      </div>
+
+      <!-- Creator Tip Link / Handle Display -->
+      <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400 font-medium">Support Link / Handle:</span>
+          <button onclick="copyTipHandle()" class="text-emerald-400 hover:text-emerald-300 font-semibold underline">Copy Handle</button>
+        </div>
+        <input id="tip-handle-input" type="text" value="https://buymeacoffee.com/gridironsim" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-amber-300 font-mono focus:outline-none focus:border-amber-500" />
+        <p class="text-[11px] text-slate-500">
+          Site owner tip: Replace the URL above in <span class="font-mono text-slate-400">index.html</span> with your own BuyMeACoffee, Ko-fi, Venmo, or PayPal.me link before deploying!
+        </p>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-1">
+        <button onclick="closeCoffeeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Maybe Later</button>
+        <a id="tip-launch-link" href="https://buymeacoffee.com/gridironsim" target="_blank" rel="noopener noreferrer" onclick="handleTipLaunch()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+          Send $3 Coffee Tip ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: NETLIFY DEPLOYMENT KIT (1-CLICK PUBLIC ESPN PROXY)
+       ========================================================================= -->
+  <div id="deploy-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-2xl w-full p-6 space-y-4 border border-slate-700/80 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-white">🚀 Netlify Deployment Kit (1-Click Public ESPN Sync)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Drop these 3 files into Netlify so any user can load public ESPN leagues in 1 click without CORS issues.</p>
+        </div>
+        <button onclick="closeDeployModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-slate-300 space-y-1">
+        <div class="text-emerald-400 font-bold mb-1">Folder Structure:</div>
+        <div>gridironsim/</div>
+        <div>├── index.html  <span class="text-slate-500">(this file renamed to index.html)</span></div>
+        <div>├── netlify.toml</div>
+        <div>└── netlify/functions/espn.js</div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-400 font-mono">1. netlify.toml</span>
+          <button onclick="copyCodeBlock('deploy-toml-code')" class="text-xs text-emerald-400 hover:underline font-semibold">Copy netlify.toml</button>
+        </div>
+        <pre id="deploy-toml-code" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 overflow-x-auto">[functions]
+  directory = "netlify/functions"
+
+[[redirects]]
+  from = "/api/espn"
+  to = "/.netlify/functions/espn"
+  status = 200</pre>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-400 font-mono">2. netlify/functions/espn.js</span>
+          <button onclick="copyCodeBlock('deploy-fn-code')" class="text-xs text-emerald-400 hover:underline font-semibold">Copy espn.js</button>
+        </div>
+        <pre id="deploy-fn-code" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 overflow-x-auto">exports.handler = async (event) => {
+  const { leagueId, year = '2026' } = event.queryStringParameters || {};
+  if (!leagueId || !/^\d+$/.test(leagueId)) {
+    return { statusCode: 400, body: JSON.stringify({ error: 'Valid numeric leagueId required' }) };
+  }
+  const url = `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${year}/segments/0/leagues/${leagueId}?view=mTeam&view=mMatchup&view=mSettings`;
+  try {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const text = await res.text();
+    return {
+      statusCode: res.status,
+      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+      body: text
+    };
+  } catch (err) {
+    return { statusCode: 502, body: JSON.stringify({ error: err.message }) };
+  }
+};</pre>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button onclick="closeDeployModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // GLOBAL STATE & LOCALSTORAGE DYNASTY ARCHIVE
+    // =========================================================================
+    const DYNASTY_STORAGE_KEY = 'gridironsim_dynasty_seasons_v1';
+
+    // Yahoo NFL historical game keys (official Yahoo Fantasy Football game IDs)
+    const YAHOO_NFL_GAME_KEYS = {
+      '2026': 'nfl',
+      '2025': '449',
+      '2024': '423',
+      '2023': '414',
+      '2022': '406',
+      '2021': '399',
+      '2020': '390',
+      '2019': '380',
+      '2018': '371'
+    };
+
+    const state = {
+      platform: 'ESPN', // 'ESPN' | 'Sleeper' | 'Yahoo'
+      leagueName: '2026 JAC Memorial Fantasy League (Demo)',
+      seasonYear: 2026,
+      weeksCount: 14,
+      teams: [],
+      simMode: 'h2h_median',
+      playoffSpots: 6,
+      tiebreaker: 'pf', // 'pf' | 'pa' | 'all_play'
+      scoringRules: {
+        ppr: 1,
+        tep: 0,
+        passTd: 4,
+        ppfd: 0,
+        intPts: -2,
+        passYdPerPt: 25,
+        bonus: false,
+        bigPlayBonus: false
+      },
+      baselineRules: {
+        ppr: 1,
+        tep: 0,
+        passTd: 4,
+        ppfd: 0,
+        intPts: -2,
+        passYdPerPt: 25,
+        bonus: false,
+        bigPlayBonus: false
+      },
+      hasPositionalStats: true,
+      activeTab: 'standings',
+      lastSimulatedStandings: [],
+      lastWeeklyMedians: [],
+      dynastyArchive: {},
+      selectedTipAmount: 3
+    };
+
+    // =========================================================================
+    // TOAST NOTIFICATION HELPER (Never uses alert())
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+        warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+        info: 'bg-slate-900/95 border-slate-600 text-slate-200'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    // =========================================================================
+    // UI DRAWERS, PLATFORM TABS & MODALS
+    // =========================================================================
+    function toggleImportDrawer() {
+      document.getElementById('import-panel').classList.toggle('hidden');
+    }
+
+    function toggleCookieGuide() {
+      document.getElementById('cookie-guide').classList.toggle('hidden');
+    }
+
+    function toggleYahooGuide() {
+      document.getElementById('yahoo-guide').classList.toggle('hidden');
+    }
+
+    function switchPlatformTab(platform) {
+      const platforms = ['espn', 'sleeper', 'yahoo'];
+      platforms.forEach(p => {
+        const btn = document.getElementById(`plat-tab-${p}`);
+        const panel = document.getElementById(`platform-panel-${p}`);
+        if (p === platform) {
+          btn.className = p === 'yahoo'
+            ? 'px-3.5 py-2 rounded-lg text-xs font-extrabold bg-purple-600 text-white transition flex items-center gap-1.5'
+            : 'px-3.5 py-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition flex items-center gap-1.5';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    function switchGuideDevice(device) {
+      const mobileBtn = document.getElementById('guide-tab-mobile');
+      const desktopBtn = document.getElementById('guide-tab-desktop');
+      const mobileContent = document.getElementById('guide-content-mobile');
+      const desktopContent = document.getElementById('guide-content-desktop');
+
+      if (device === 'mobile') {
+        mobileBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition';
+        desktopBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        mobileContent.classList.remove('hidden');
+        desktopContent.classList.add('hidden');
+      } else {
+        desktopBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition';
+        mobileBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        desktopContent.classList.remove('hidden');
+        mobileContent.classList.add('hidden');
+      }
+    }
+
+    function switchViewTab(tab) {
+      state.activeTab = tab;
+      const tabs = ['standings', 'matrix', 'dynasty'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const view = document.getElementById(`view-${t}`);
+        if (t === tab) {
+          btn.className = 'pb-3 text-sm font-bold border-b-2 border-emerald-500 text-white whitespace-nowrap transition flex items-center gap-1.5';
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-1.5';
+          view.classList.add('hidden');
+        }
+      });
+      if (tab === 'dynasty') {
+        renderDynastyTracker();
+      }
+    }
+
+    // Coffee & Deploy Modals
+    function openCoffeeModal() {
+      document.getElementById('coffee-modal').classList.remove('hidden');
+    }
+    function closeCoffeeModal() {
+      document.getElementById('coffee-modal').classList.add('hidden');
+    }
+    function openScoringGuideModal() {
+      document.getElementById('scoring-guide-modal').classList.remove('hidden');
+    }
+    function closeScoringGuideModal() {
+      document.getElementById('scoring-guide-modal').classList.add('hidden');
+    }
+    function toggleAdvancedScoring() {
+      const panel = document.getElementById('advanced-scoring-panel');
+      const arrow = document.getElementById('adv-scoring-arrow');
+      panel.classList.toggle('hidden');
+      arrow.textContent = panel.classList.contains('hidden') ? '▸' : '▾';
+    }
+    function selectTipAmount(amt) {
+      state.selectedTipAmount = amt;
+      [3, 5, 10].forEach(n => {
+        const btn = document.getElementById(`tip-btn-${n}`);
+        btn.className = n === amt
+          ? 'tip-amt-btn py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition'
+          : 'tip-amt-btn py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+      document.getElementById('tip-launch-link').textContent = `Send $${amt} Coffee Tip ↗`;
+    }
+    function copyTipHandle() {
+      const val = document.getElementById('tip-handle-input').value.trim();
+      copyTextToClipboard(val);
+      showToast('Copied support link to clipboard!', 'success');
+    }
+    function handleTipLaunch() {
+      const baseHref = document.getElementById('tip-handle-input').value.trim() || 'https://buymeacoffee.com/gridironsim';
+      document.getElementById('tip-launch-link').href = baseHref;
+      showToast('Thank you for supporting GridironSim! ☕', 'success');
+    }
+
+    function openDeployModal() {
+      document.getElementById('deploy-modal').classList.remove('hidden');
+    }
+    function closeDeployModal() {
+      document.getElementById('deploy-modal').classList.add('hidden');
+    }
+    function copyCodeBlock(id) {
+      const text = document.getElementById(id).textContent;
+      copyTextToClipboard(text);
+      showToast('Copied code snippet to clipboard!', 'success');
+    }
+
+    function copyTextToClipboard(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+    }
+
+    // =========================================================================
+    // ESPN SMART URL EXTRACTOR & DIRECT TAB HELPER
+    // =========================================================================
+    function extractLeagueDetails(rawInput) {
+      const trimmed = (rawInput || '').trim();
+      if (!trimmed) return { leagueId: '', seasonId: '' };
+
+      const urlLeagueMatch = trimmed.match(/leagueId=(\d+)/i);
+      const urlSeasonMatch = trimmed.match(/seasonId=(\d{4})/i) || trimmed.match(/\/seasons\/(\d{4})\//i);
+
+      if (urlLeagueMatch) {
+        return {
+          leagueId: urlLeagueMatch[1],
+          seasonId: urlSeasonMatch ? urlSeasonMatch[1] : ''
+        };
+      }
+
+      const digitsOnly = trimmed.replace(/\D/g, '');
+      return {
+        leagueId: digitsOnly.length >= 4 ? digitsOnly : '',
+        seasonId: ''
+      };
+    }
+
+    function handleSmartLeagueInput(rawVal) {
+      const { leagueId, seasonId } = extractLeagueDetails(rawVal);
+      const yearSelect = document.getElementById('input-year');
+      const pill = document.getElementById('detected-league-pill');
+      const pillText = document.getElementById('detected-league-text');
+
+      if (seasonId && [...yearSelect.options].some(o => o.value === seasonId)) {
+        yearSelect.value = seasonId;
+      }
+
+      if (leagueId) {
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        pillText.textContent = `League ID Detected: ${leagueId} • ${yearSelect.value || 2026} Season`;
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }
+      updateDirectJsonLink();
+    }
+
+    function clearLeagueInput() {
+      document.getElementById('input-league-id').value = '';
+      handleSmartLeagueInput('');
+    }
+
+    function updateDirectJsonLink() {
+      const rawVal = document.getElementById('input-league-id').value;
+      const { leagueId } = extractLeagueDetails(rawVal);
+      const year = document.getElementById('input-year').value || '2026';
+      const linkBtn = document.getElementById('btn-open-espn-json');
+
+      if (leagueId) {
+        linkBtn.href = `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${year}/segments/0/leagues/${leagueId}?view=mTeam&view=mMatchup&view=mSettings`;
+      } else {
+        linkBtn.href = 'https://fantasy.espn.com';
+      }
+    }
+
+    function handleOpenJsonTabClick(event) {
+      const rawVal = document.getElementById('input-league-id').value;
+      const { leagueId } = extractLeagueDetails(rawVal);
+      if (!leagueId) {
+        event.preventDefault();
+        showToast('Enter your ESPN League ID or paste your ESPN league link first!', 'warning');
+        document.getElementById('input-league-id').focus();
+        return false;
+      }
+      updateDirectJsonLink();
+      showToast('Opening your raw ESPN league data in a new tab — Select All, Copy, and paste into Step 2!', 'info');
+      return true;
+    }
+
+    function copyEspnConsoleSnippet() {
+      const year = document.getElementById('input-year').value || 2026;
+      const snippet = `(async()=>{const m=location.href.match(/leagueId=(\\d+)/);if(!m){alert('Open your ESPN Fantasy League page first!');return;}const y=new URLSearchParams(location.search).get('seasonId')||${year};const r=await fetch(\`https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/\${y}/segments/0/leagues/\${m[1]}?view=mTeam&view=mMatchup&view=mSettings\`,{credentials:'include'});const d=await r.text();await navigator.clipboard.writeText(d);console.log('%cCopied ESPN League JSON to clipboard! Paste it into GridironSim.','color:#10b981;font-weight:bold;font-size:14px;');})();`;
+      copyTextToClipboard(snippet);
+      showToast('Copied ESPN Console Fetcher! Open F12 Console on your ESPN league tab and paste.', 'success');
+    }
+
+    // =========================================================================
+    // YAHOO SMART URL EXTRACTOR, CONSOLE FETCHER & PARSER
+    // =========================================================================
+    function extractYahooLeagueDetails(rawInput) {
+      const trimmed = (rawInput || '').trim();
+      if (!trimmed) return { leagueId: '', gameKey: '' };
+
+      // Match Yahoo URL patterns: /f1/123456 or /football/123456 or 449.l.123456
+      const fullKeyMatch = trimmed.match(/(\d+|nfl)\.l\.(\d+)/i);
+      if (fullKeyMatch) {
+        return { gameKey: fullKeyMatch[1].toLowerCase(), leagueId: fullKeyMatch[2] };
+      }
+
+      const pathMatch = trimmed.match(/\/(?:f1|football)\/(\d+)/i);
+      if (pathMatch) {
+        return { gameKey: '', leagueId: pathMatch[1] };
+      }
+
+      const digitsOnly = trimmed.replace(/\D/g, '');
+      return {
+        gameKey: '',
+        leagueId: digitsOnly.length >= 3 ? digitsOnly : ''
+      };
+    }
+
+    function handleSmartYahooInput(rawVal) {
+      const { leagueId, gameKey } = extractYahooLeagueDetails(rawVal);
+      const yearSelect = document.getElementById('input-yahoo-year');
+      const pill = document.getElementById('detected-yahoo-pill');
+      const pillText = document.getElementById('detected-yahoo-text');
+
+      if (gameKey && gameKey !== 'nfl') {
+        const matchedYear = Object.keys(YAHOO_NFL_GAME_KEYS).find(y => YAHOO_NFL_GAME_KEYS[y] === gameKey);
+        if (matchedYear) yearSelect.value = matchedYear;
+      }
+
+      const activeKey = YAHOO_NFL_GAME_KEYS[yearSelect.value] || 'nfl';
+      document.getElementById('yahoo-game-key-badge').textContent = `NFL Game Key: ${activeKey} (${yearSelect.value})`;
+
+      if (leagueId) {
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        pillText.textContent = `Yahoo League Key: ${activeKey}.l.${leagueId}`;
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }
+      updateYahooDirectJsonLink();
+    }
+
+    function clearYahooInput() {
+      document.getElementById('input-yahoo-league-id').value = '';
+      handleSmartYahooInput('');
+    }
+
+    function updateYahooDirectJsonLink() {
+      const rawVal = document.getElementById('input-yahoo-league-id').value;
+      const { leagueId } = extractYahooLeagueDetails(rawVal);
+      const year = document.getElementById('input-yahoo-year').value || '2026';
+      const gameKey = YAHOO_NFL_GAME_KEYS[year] || 'nfl';
+      document.getElementById('yahoo-game-key-badge').textContent = `NFL Game Key: ${gameKey} (${year})`;
+
+      const linkBtn = document.getElementById('btn-open-yahoo-json');
+      if (leagueId) {
+        linkBtn.href = `https://fantasysports.yahooapis.com/fantasy/v2/league/${gameKey}.l.${leagueId};out=settings,standings,scoreboard?format=json`;
+      } else {
+        linkBtn.href = 'https://football.fantasysports.yahoo.com';
+      }
+    }
+
+    function handleOpenYahooTabClick(event) {
+      const rawVal = document.getElementById('input-yahoo-league-id').value;
+      const { leagueId } = extractYahooLeagueDetails(rawVal);
+      if (!leagueId) {
+        event.preventDefault();
+        showToast('Enter your Yahoo League ID or paste your Yahoo league link first!', 'warning');
+        document.getElementById('input-yahoo-league-id').focus();
+        return false;
+      }
+      updateYahooDirectJsonLink();
+      showToast('Opening Yahoo Fantasy JSON in new tab — Select All, Copy, and paste into Step 2!', 'info');
+      return true;
+    }
+
+    function copyYahooConsoleSnippet() {
+      const year = document.getElementById('input-yahoo-year').value || '2026';
+      const defaultKey = YAHOO_NFL_GAME_KEYS[year] || 'nfl';
+      const snippet = `(async()=>{const m=location.href.match(/\\/(?:f1|football)\\/(\\d+)/);const id=m?m[1]:prompt('Enter Yahoo League ID:');if(!id)return;const gk='${defaultKey}';const base=\`https://fantasysports.yahooapis.com/fantasy/v2/league/\${gk}.l.\${id}\`;const metaRes=await fetch(\`\${base};out=settings,standings?format=json\`,{credentials:'include'});const meta=await metaRes.json();const weeks=[];for(let w=1;w<=14;w++){const r=await fetch(\`\${base}/scoreboard;week=\${w}?format=json\`,{credentials:'include'});if(r.ok)weeks.push(await r.json());}await navigator.clipboard.writeText(JSON.stringify({gridironYahooBundle:true,season:${year},meta,weeks}));console.log('%cCopied full 14-week Yahoo Fantasy JSON to clipboard! Paste into GridironSim.','color:#c084fc;font-weight:bold;font-size:14px;');})();`;
+      copyTextToClipboard(snippet);
+      showToast('Copied Yahoo 14-Week Console Fetcher! Run it in F12 Console on your Yahoo league page.', 'success');
+    }
+
+    function parseYahooPastedData() {
+      const raw = document.getElementById('input-yahoo-raw').value.trim();
+      if (!raw) {
+        showToast('Paste Yahoo JSON or weekly CSV scores first.', 'error');
+        return;
+      }
+
+      if (raw.startsWith('{') || raw.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(raw);
+          ingestYahooJson(parsed);
+          showToast(`Imported Yahoo league "${state.leagueName}" (${state.teams.length} teams)!`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || 'Could not parse Yahoo JSON. Try the Yahoo Console Fetcher or CSV format.', 'error');
+        }
+      } else {
+        try {
+          ingestCsvScores(raw, 'Yahoo');
+          showToast(`Imported ${state.teams.length} Yahoo teams from CSV!`, 'success');
+        } catch (err) {
+          showToast(err.message || 'Could not parse Yahoo table/CSV data.', 'error');
+        }
+      }
+    }
+
+    // Recursively flatten Yahoo Fantasy API's quirky nested array/object format
+    function extractYahooTeamInfo(teamNode) {
+      const arr = Array.isArray(teamNode) ? teamNode : (teamNode?.team || []);
+      let id = null, name = '', owner = 'Yahoo Manager', pointsFor = 0;
+
+      const walk = (item) => {
+        if (!item) return;
+        if (Array.isArray(item)) {
+          item.forEach(walk);
+          return;
+        }
+        if (typeof item === 'object') {
+          if (item.team_id && !id) id = String(item.team_id);
+          if (item.name && !name) name = String(item.name);
+          if (item.managers) {
+            const mgrList = Array.isArray(item.managers) ? item.managers : [item.managers];
+            const firstMgr = mgrList[0]?.manager || mgrList[0];
+            if (firstMgr?.nickname) owner = firstMgr.nickname;
+          }
+          if (item.team_points?.total) {
+            pointsFor = parseFloat(item.team_points.total) || pointsFor;
+          }
+          if (item.team_standings?.points_for) {
+            pointsFor = parseFloat(item.team_standings.points_for) || pointsFor;
+          }
+        }
+      };
+
+      walk(arr);
+      return { id, name: name || `Team ${id}`, owner, pointsFor };
+    }
+
+    function ingestYahooJson(data) {
+      const yearFallback = Number(document.getElementById('input-yahoo-year').value) || 2026;
+      const teamMap = {};
+      let leagueName = 'Yahoo Fantasy League';
+      let seasonYear = yearFallback;
+      let maxWeek = 0;
+
+      // Helper to parse a Yahoo league node (contains settings, standings, and/or scoreboard)
+      const processYahooLeagueArray = (leagueArr, explicitWeek = null) => {
+        if (!Array.isArray(leagueArr)) return;
+        leagueArr.forEach(block => {
+          if (!block || typeof block !== 'object') return;
+          if (block.name) leagueName = block.name;
+          if (block.season) seasonYear = Number(block.season) || seasonYear;
+
+          // Standings block
+          if (block.standings && Array.isArray(block.standings)) {
+            const teamsObj = block.standings[0]?.teams;
+            if (teamsObj) {
+              Object.values(teamsObj).forEach(entry => {
+                if (entry?.team) {
+                  const info = extractYahooTeamInfo(entry.team);
+                  if (info.id && !teamMap[info.id]) {
+                    teamMap[info.id] = {
+                      id: info.id,
+                      name: info.name,
+                      owner: info.owner,
+                      weeklyBaseScores: [],
+                      weeklyStats: [],
+                      opponents: []
+                    };
+                  }
+                }
+              });
+            }
+          }
+
+          // Scoreboard block
+          if (block.scoreboard) {
+            const sb = block.scoreboard['0'] || block.scoreboard;
+            const wkNum = Number(block.scoreboard.week || sb.week || explicitWeek || 1);
+            const wIdx = wkNum - 1;
+            const matchupsObj = sb.matchups;
+            if (matchupsObj && wIdx >= 0) {
+              if (wkNum > maxWeek) maxWeek = wkNum;
+              Object.values(matchupsObj).forEach(mEntry => {
+                const m = mEntry?.matchup;
+                if (!m) return;
+                const mTeamsObj = m['0']?.teams || m.teams;
+                if (!mTeamsObj) return;
+
+                const pair = [];
+                Object.values(mTeamsObj).forEach(tEntry => {
+                  if (tEntry?.team) {
+                    const info = extractYahooTeamInfo(tEntry.team);
+                    if (info.id) {
+                      if (!teamMap[info.id]) {
+                        teamMap[info.id] = {
+                          id: info.id,
+                          name: info.name,
+                          owner: info.owner,
+                          weeklyBaseScores: [],
+                          weeklyStats: [],
+                          opponents: []
+                        };
+                      }
+                      pair.push(info);
+                    }
+                  }
+                });
+
+                if (pair.length === 2) {
+                  const [a, b] = pair;
+                  teamMap[a.id].weeklyBaseScores[wIdx] = +(a.pointsFor || 0).toFixed(2);
+                  teamMap[a.id].opponents[wIdx] = b.id;
+
+                  teamMap[b.id].weeklyBaseScores[wIdx] = +(b.pointsFor || 0).toFixed(2);
+                  teamMap[b.id].opponents[wIdx] = a.id;
+                }
+              });
+            }
+          }
+        });
+      };
+
+      // Case 1: GridironSim Multi-Week Yahoo Bundle
+      if (data.gridironYahooBundle) {
+        seasonYear = data.season || yearFallback;
+        if (data.meta?.fantasy_content?.league) {
+          processYahooLeagueArray(data.meta.fantasy_content.league);
+        }
+        if (Array.isArray(data.weeks)) {
+          data.weeks.forEach((wkObj, idx) => {
+            if (wkObj?.fantasy_content?.league) {
+              processYahooLeagueArray(wkObj.fantasy_content.league, idx + 1);
+            }
+          });
+        }
+      } else if (data.fantasy_content?.league) {
+        // Case 2: Single Yahoo API response
+        processYahooLeagueArray(data.fantasy_content.league);
+      } else {
+        throw new Error('Unrecognized Yahoo JSON structure.');
+      }
+
+      const teamsList = Object.values(teamMap);
+      if (teamsList.length < 2) {
+        throw new Error('Could not find teams/matchups in Yahoo JSON. Try running the Yahoo Console Fetcher on your league page.');
+      }
+
+      const weeksCount = Math.max(1, maxWeek);
+      teamsList.forEach(t => {
+        for (let w = 0; w < weeksCount; w++) {
+          const pts = t.weeklyBaseScores[w] || 0;
+          t.weeklyBaseScores[w] = pts;
+          if (t.opponents[w] === undefined) t.opponents[w] = null;
+          t.weeklyStats[w] = buildEstimatedWeeklyStats(pts);
+        }
+      });
+
+      state.platform = 'Yahoo';
+      state.leagueName = `${seasonYear} ${leagueName}`;
+      state.seasonYear = seasonYear;
+      state.weeksCount = weeksCount;
+      state.teams = teamsList;
+      state.hasPositionalStats = false;
+      state.baselineRules = { ppr: 1, tep: 0, passTd: 4, ppfd: 0, intPts: -2, passYdPerPt: 25, bonus: false, bigPlayBonus: false };
+      state.scoringRules = { ...state.baselineRules };
+
+      syncRuleButtonsUI();
+      updateLeagueHeader();
+      runSimulation();
+      saveCurrentSeasonToDynasty();
+    }
+
+    // =========================================================================
+    // SLEEPER 1-CLICK API INTEGRATION
+    // =========================================================================
+    async function lookupSleeperUserLeagues() {
+      const username = document.getElementById('input-sleeper-user').value.trim();
+      const year = document.getElementById('input-sleeper-year').value || '2026';
+      const listEl = document.getElementById('sleeper-leagues-list');
+
+      if (!username) {
+        showToast('Enter a Sleeper username first!', 'warning');
+        return;
+      }
+
+      listEl.innerHTML = `<div class="text-xs text-amber-400">Looking up Sleeper user "${escapeHtml(username)}"...</div>`;
+
+      try {
+        const userRes = await fetch(`https://api.sleeper.app/v1/user/${encodeURIComponent(username)}`);
+        if (!userRes.ok) throw new Error('Sleeper user not found.');
+        const user = await userRes.json();
+        if (!user || !user.user_id) throw new Error('Sleeper user not found.');
+
+        const leaguesRes = await fetch(`https://api.sleeper.app/v1/user/${user.user_id}/leagues/nfl/${year}`);
+        if (!leaguesRes.ok) throw new Error('Could not fetch Sleeper leagues.');
+        const leagues = await leaguesRes.json();
+
+        if (!Array.isArray(leagues) || leagues.length === 0) {
+          listEl.innerHTML = `<div class="text-xs text-slate-400">No NFL leagues found for ${escapeHtml(username)} in ${year}.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = leagues.map(lg => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 transition">
+            <div>
+              <div class="text-xs font-bold text-white">${escapeHtml(lg.name)}</div>
+              <div class="text-[11px] text-slate-400">${lg.total_rosters} Teams • ${lg.season} Season</div>
+            </div>
+            <button onclick="fetchSleeperLeagueData('${lg.league_id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+              Simulate
+            </button>
+          </div>
+        `).join('');
+      } catch (err) {
+        listEl.innerHTML = `<div class="text-xs text-rose-400">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function importSleeperLeagueById() {
+      const raw = document.getElementById('input-sleeper-league-id').value.trim();
+      const idMatch = raw.match(/(\d{10,25})/);
+      if (!idMatch) {
+        showToast('Enter a valid numeric Sleeper League ID.', 'error');
+        return;
+      }
+      await fetchSleeperLeagueData(idMatch[1]);
+    }
+
+    async function fetchSleeperLeagueData(leagueId) {
+      showToast('Syncing Sleeper league & weekly matchups...', 'info');
+      try {
+        const [lgRes, rostersRes, usersRes] = await Promise.all([
+          fetch(`https://api.sleeper.app/v1/league/${leagueId}`),
+          fetch(`https://api.sleeper.app/v1/league/${leagueId}/rosters`),
+          fetch(`https://api.sleeper.app/v1/league/${leagueId}/users`)
+        ]);
+
+        if (!lgRes.ok || !rostersRes.ok) throw new Error('Sleeper league not found.');
+
+        const league = await lgRes.json();
+        const rosters = await rostersRes.json();
+        const users = usersRes.ok ? await usersRes.json() : [];
+
+        const userMap = {};
+        users.forEach(u => {
+          userMap[u.user_id] = {
+            owner: u.display_name || u.username || 'Manager',
+            teamName: u.metadata?.team_name || ''
+          };
+        });
+
+        const regWeeks = league.settings?.playoff_week_start
+          ? Math.max(1, league.settings.playoff_week_start - 1)
+          : 14;
+
+        // Fetch weekly matchups & NFL player metadata in parallel for exact box-score recalculation
+        const [allWeeksMatchups, playersMap] = await Promise.all([
+          Promise.all(
+            Array.from({ length: regWeeks }, (_, i) =>
+              fetch(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${i + 1}`)
+                .then(r => r.ok ? r.json() : [])
+                .catch(() => [])
+            )
+          ),
+          fetch('https://api.sleeper.app/v1/players/nfl')
+            .then(r => r.ok ? r.json() : null)
+            .catch(() => null)
+        ]);
+
+        // Determine how many weeks actually have recorded points
+        let completedWeeks = 0;
+        allWeeksMatchups.forEach((wkData, idx) => {
+          if (Array.isArray(wkData) && wkData.some(m => (m.points || 0) > 0)) {
+            completedWeeks = idx + 1;
+          }
+        });
+        const weeksCount = Math.max(1, completedWeeks || regWeeks);
+
+        const teamMap = {};
+        rosters.forEach(r => {
+          const uInfo = userMap[r.owner_id] || { owner: `Manager #${r.roster_id}`, teamName: '' };
+          teamMap[r.roster_id] = {
+            id: r.roster_id,
+            name: uInfo.teamName || `${uInfo.owner}'s Team`,
+            owner: uInfo.owner,
+            weeklyBaseScores: Array(weeksCount).fill(0),
+            weeklyStats: Array.from({ length: weeksCount }, () => buildEstimatedWeeklyStats(0)),
+            opponents: Array(weeksCount).fill(null)
+          };
+        });
+
+        let hasExactSleeperStats = false;
+
+        for (let w = 0; w < weeksCount; w++) {
+          const wkMatchups = allWeeksMatchups[w] || [];
+          const byMatchupId = {};
+          wkMatchups.forEach(m => {
+            if (!teamMap[m.roster_id]) return;
+            const pts = +(m.points || 0).toFixed(2);
+            teamMap[m.roster_id].weeklyBaseScores[w] = pts;
+
+            // Aggregate starter stats from Sleeper matchup object when available
+            let recs = 0, teRecs = 0, passTds = 0, firstDowns = 0, ints = 0, passYds = 0, bonuses = 0, bigPlays = 0;
+            const starters = Array.isArray(m.starters) ? m.starters : [];
+            const pStatsObj = m.players_stats || {};
+
+            if (starters.length > 0 && Object.keys(pStatsObj).length > 0) {
+              hasExactSleeperStats = true;
+              starters.forEach(pid => {
+                const st = pStatsObj[pid];
+                if (!st) return;
+                const pos = playersMap?.[pid]?.position || '';
+                const r = st.rec || 0;
+                recs += r;
+                if (pos === 'TE') teRecs += r;
+                passTds += (st.pass_td || 0);
+                firstDowns += (st.rush_fd || 0) + (st.rec_fd || 0);
+                ints += (st.pass_int || 0);
+                passYds += (st.pass_yd || 0);
+                if ((st.rush_yd || 0) >= 100 || (st.rec_yd || 0) >= 100 || (st.pass_yd || 0) >= 300) {
+                  bonuses += 1;
+                }
+                bigPlays += (st.rush_td_40p || 0) + (st.rec_td_40p || 0) + (st.pass_td_40p || 0);
+              });
+              teamMap[m.roster_id].weeklyStats[w] = { recs, teRecs, passTds, firstDowns, ints, passYds, bonuses, bigPlays };
+            } else {
+              teamMap[m.roster_id].weeklyStats[w] = buildEstimatedWeeklyStats(pts);
+            }
+
+            if (m.matchup_id != null) {
+              if (!byMatchupId[m.matchup_id]) byMatchupId[m.matchup_id] = [];
+              byMatchupId[m.matchup_id].push(m.roster_id);
+            }
+          });
+
+          Object.values(byMatchupId).forEach(pair => {
+            if (pair.length === 2) {
+              teamMap[pair[0]].opponents[w] = pair[1];
+              teamMap[pair[1]].opponents[w] = pair[0];
+            }
+          });
+        }
+
+        const sc = league.scoring_settings || {};
+        const pprSetting = [0, 0.5, 1].includes(sc.rec) ? sc.rec : 1;
+        const tepSetting = [0, 0.5, 1].includes(sc.bonus_rec_te) ? sc.bonus_rec_te : 0;
+        const passTdSetting = [4, 6].includes(sc.pass_td) ? sc.pass_td : 4;
+        const ppfdSetting = [0, 0.5, 1].includes(sc.rush_fd) ? sc.rush_fd : 0;
+        const intSetting = [-1, -2, -3].includes(sc.pass_int) ? sc.pass_int : -2;
+
+        state.platform = 'Sleeper';
+        state.leagueName = `${league.season} ${league.name}`;
+        state.seasonYear = Number(league.season) || 2026;
+        state.weeksCount = weeksCount;
+        state.teams = Object.values(teamMap);
+        state.hasPositionalStats = hasExactSleeperStats;
+        state.baselineRules = {
+          ppr: pprSetting,
+          tep: tepSetting,
+          passTd: passTdSetting,
+          ppfd: ppfdSetting,
+          intPts: intSetting,
+          passYdPerPt: 25,
+          bonus: false,
+          bigPlayBonus: false
+        };
+        state.scoringRules = { ...state.baselineRules };
+
+        syncRuleButtonsUI();
+        updateLeagueHeader();
+        runSimulation();
+        saveCurrentSeasonToDynasty();
+        showToast(`Synced Sleeper league "${league.name}" (${weeksCount} weeks)!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Failed to sync Sleeper league.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // ESPN API DIRECT FETCH (NETLIFY FUNCTION / PUBLIC ENDPOINT) & PARSER
+    // =========================================================================
+    async function fetchFromEspnApi() {
+      const year = document.getElementById('input-year').value || '2026';
+      const rawLeagueInput = document.getElementById('input-league-id').value.trim();
+      const { leagueId } = extractLeagueDetails(rawLeagueInput);
+      const statusEl = document.getElementById('api-status-text');
+
+      if (!leagueId) {
+        showToast('Please enter a valid ESPN League ID or paste your ESPN league URL first.', 'error');
+        return;
+      }
+
+      statusEl.textContent = `Connecting to ESPN API for League #${leagueId} (${year})...`;
+      statusEl.className = 'text-xs text-amber-400';
+
+      const directUrl = `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${year}/segments/0/leagues/${leagueId}?view=mTeam&view=mMatchup&view=mSettings`;
+      const proxyUrl = `/api/espn?leagueId=${leagueId}&year=${year}`;
+
+      try {
+        // 1. Try Netlify serverless proxy first if hosted on Netlify
+        let res = await fetch(proxyUrl).catch(() => null);
+        // 2. Fallback to direct ESPN endpoint
+        if (!res || !res.ok) {
+          res = await fetch(directUrl, { headers: { Accept: 'application/json' } });
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        ingestEspnJson(data, year);
+        statusEl.textContent = `Synced League #${leagueId} (${year}) successfully!`;
+        statusEl.className = 'text-xs text-emerald-400';
+        showToast(`Synced "${state.leagueName}" from ESPN!`, 'success');
+      } catch (err) {
+        console.warn('Direct ESPN fetch blocked (likely private league or local file):', err);
+        statusEl.textContent = 'Private league or local mode — tap "Open My League Data in New Tab ↗", copy the text, and paste in Step 2!';
+        statusEl.className = 'text-xs text-amber-400';
+        showToast('Private league! Tap "Open My League Data in New Tab ↗", copy the text, and paste into Step 2.', 'warning');
+      }
+    }
+
+    function parsePastedData() {
+      const raw = document.getElementById('input-raw-json').value.trim();
+      if (!raw) {
+        showToast('Paste your ESPN JSON or CSV weekly scores first.', 'error');
+        return;
+      }
+
+      if (raw.startsWith('{') || raw.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(raw);
+          const year = document.getElementById('input-year').value || '2026';
+          ingestEspnJson(parsed, year);
+          showToast(`Imported "${state.leagueName}" (${state.teams.length} teams, ${state.weeksCount} weeks)!`, 'success');
+        } catch (e) {
+          showToast('Invalid JSON format. Make sure you copied the full output from the ESPN tab.', 'error');
+        }
+      } else {
+        try {
+          ingestCsvScores(raw, 'ESPN');
+          showToast(`Imported ${state.teams.length} teams from CSV!`, 'success');
+        } catch (e) {
+          showToast(e.message || 'Could not parse CSV data.', 'error');
+        }
+      }
+    }
+
+    function ingestEspnJson(data, yearFallback) {
+      if (!data || !Array.isArray(data.teams) || !Array.isArray(data.schedule)) {
+        throw new Error('Missing teams or schedule arrays in ESPN JSON.');
+      }
+
+      const regSeasonWeeks = data.settings?.scheduleSettings?.matchupPeriodCount || 14;
+      const leagueName = data.settings?.name || `ESPN League #${data.id || ''}`;
+      const seasonYear = data.seasonId || Number(yearFallback) || 2026;
+
+      const memberMap = {};
+      if (Array.isArray(data.members)) {
+        data.members.forEach(m => {
+          memberMap[m.id] = `${m.firstName || ''} ${m.lastName || ''}`.trim();
+        });
+      }
+
+      let maxCompletedWeek = 0;
+      data.schedule.forEach(m => {
+        if (m.matchupPeriodId <= regSeasonWeeks && (m.winner !== 'UNDECIDED' || (m.home?.totalPoints > 0 || m.away?.totalPoints > 0))) {
+          if (m.matchupPeriodId > maxCompletedWeek) {
+            maxCompletedWeek = m.matchupPeriodId;
+          }
+        }
+      });
+      const weeksCount = Math.max(1, Math.min(regSeasonWeeks, maxCompletedWeek || regSeasonWeeks));
+
+      const teamMap = {};
+      data.teams.forEach(t => {
+        const name = `${t.location || ''} ${t.nickname || ''}`.trim() || t.name || `Team ${t.id}`;
+        const ownerId = Array.isArray(t.owners) && t.owners.length ? t.owners[0] : null;
+        teamMap[t.id] = {
+          id: t.id,
+          name,
+          owner: memberMap[ownerId] || `Manager #${t.id}`,
+          weeklyBaseScores: Array(weeksCount).fill(0),
+          weeklyStats: Array.from({ length: weeksCount }, () => ({ recs: 0, passTds: 0, bonuses: 0 })),
+          opponents: Array(weeksCount).fill(null)
+        };
+      });
+
+      let extractedPositional = false;
+
+      data.schedule.forEach(m => {
+        const wIdx = (m.matchupPeriodId || 1) - 1;
+        if (wIdx < 0 || wIdx >= weeksCount) return;
+
+        const home = m.home;
+        const away = m.away;
+
+        if (home && teamMap[home.teamId]) {
+          teamMap[home.teamId].weeklyBaseScores[wIdx] = +(home.totalPoints || 0).toFixed(2);
+          if (away && teamMap[away.teamId]) {
+            teamMap[home.teamId].opponents[wIdx] = away.teamId;
+          }
+          const stats = extractRosterStats(home);
+          if (stats.hasData) extractedPositional = true;
+          teamMap[home.teamId].weeklyStats[wIdx] = stats;
+        }
+
+        if (away && teamMap[away.teamId]) {
+          teamMap[away.teamId].weeklyBaseScores[wIdx] = +(away.totalPoints || 0).toFixed(2);
+          if (home && teamMap[home.teamId]) {
+            teamMap[away.teamId].opponents[wIdx] = home.teamId;
+          }
+          const stats = extractRosterStats(away);
+          if (stats.hasData) extractedPositional = true;
+          teamMap[away.teamId].weeklyStats[wIdx] = stats;
+        }
+      });
+
+      state.platform = 'ESPN';
+      state.leagueName = `${seasonYear} ${leagueName}`;
+      state.seasonYear = seasonYear;
+      state.weeksCount = weeksCount;
+      state.teams = Object.values(teamMap);
+      state.hasPositionalStats = extractedPositional;
+      state.baselineRules = { ppr: 1, tep: 0, passTd: 4, ppfd: 0, intPts: -2, passYdPerPt: 25, bonus: false, bigPlayBonus: false };
+      state.scoringRules = { ...state.baselineRules };
+
+      syncRuleButtonsUI();
+      updateLeagueHeader();
+      runSimulation();
+      saveCurrentSeasonToDynasty();
+    }
+
+    function buildEstimatedWeeklyStats(pts) {
+      return {
+        hasData: false,
+        recs: Math.round((pts / 115) * 21),
+        teRecs: Math.round((pts / 115) * 4.5),
+        passTds: Math.round((pts / 115) * 1.8),
+        firstDowns: Math.round((pts / 115) * 18),
+        ints: Math.round((pts / 115) * 0.9),
+        passYds: Math.round((pts / 115) * 245),
+        bonuses: pts > 130 ? 2 : 1,
+        bigPlays: pts > 125 ? 1 : 0
+      };
+    }
+
+    function extractRosterStats(sideObj) {
+      const entries = sideObj?.rosterForCurrentScoringPeriod?.entries;
+      if (!Array.isArray(entries) || entries.length === 0) {
+        return buildEstimatedWeeklyStats(sideObj?.totalPoints || 0);
+      }
+      let recs = 0, teRecs = 0, passTds = 0, firstDowns = 0, ints = 0, passYds = 0, bonuses = 0, bigPlays = 0;
+      entries.forEach(entry => {
+        if (entry.lineupSlotId === 20 || entry.lineupSlotId === 21) return;
+        const posId = entry.playerPoolEntry?.player?.defaultPositionId;
+        const stats = entry.playerPoolEntry?.player?.stats?.[0]?.stats || {};
+        const r = stats['53'] || 0;
+        recs += r;
+        if (posId === 4) teRecs += r;
+        passTds += (stats['4'] || 0);
+        ints += (stats['20'] || 0);
+        passYds += (stats['3'] || 0);
+        firstDowns += Math.round(((stats['42'] || 0) + (stats['24'] || 0)) / 12);
+        if ((stats['42'] || 0) >= 100 || (stats['24'] || 0) >= 100 || (stats['3'] || 0) >= 300) {
+          bonuses += 1;
+        }
+        bigPlays += (stats['45'] || 0) + (stats['26'] || 0);
+      });
+      return { hasData: true, recs, teRecs, passTds, firstDowns, ints, passYds, bonuses, bigPlays };
+    }
+
+    function ingestCsvScores(csvText, platformLabel = 'CSV') {
+      const lines = csvText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) throw new Error('Need at least 2 teams in CSV.');
+
+      const parsedRows = lines.map((line, idx) => {
+        const parts = line.split(/,|\t/).map(p => p.trim());
+        const name = parts[0] || `Team ${idx + 1}`;
+        const scores = parts.slice(1).map(Number).filter(n => !isNaN(n));
+        return { name, scores };
+      }).filter(r => r.scores.length > 0);
+
+      if (parsedRows.length < 2) throw new Error('Could not find numeric weekly scores.');
+
+      const weeksCount = Math.min(...parsedRows.map(r => r.scores.length));
+      state.platform = platformLabel;
+      state.leagueName = `2026 Imported ${platformLabel} League`;
+      state.seasonYear = 2026;
+      state.weeksCount = weeksCount;
+      state.hasPositionalStats = false;
+      state.baselineRules = { ppr: 1, tep: 0, passTd: 4, ppfd: 0, intPts: -2, passYdPerPt: 25, bonus: false, bigPlayBonus: false };
+      state.scoringRules = { ...state.baselineRules };
+      state.teams = parsedRows.map((r, i) => ({
+        id: i + 1,
+        name: r.name,
+        owner: `${platformLabel} Manager`,
+        weeklyBaseScores: r.scores.slice(0, weeksCount),
+        weeklyStats: r.scores.slice(0, weeksCount).map(pts => buildEstimatedWeeklyStats(pts)),
+        opponents: Array(weeksCount).fill(null)
+      }));
+
+      syncRuleButtonsUI();
+      updateLeagueHeader();
+      runSimulation();
+      saveCurrentSeasonToDynasty();
+    }
+
+    function extractRosterStats(sideObj) {
+      const entries = sideObj?.rosterForCurrentScoringPeriod?.entries;
+      if (!Array.isArray(entries) || entries.length === 0) {
+        const pts = sideObj?.totalPoints || 0;
+        return {
+          hasData: false,
+          recs: Math.round((pts / 115) * 20),
+          passTds: Math.round((pts / 115) * 1.8),
+          bonuses: pts > 130 ? 2 : 1
+        };
+      }
+      let recs = 0, passTds = 0, bonuses = 0;
+      entries.forEach(entry => {
+        if (entry.lineupSlotId === 20 || entry.lineupSlotId === 21) return;
+        const stats = entry.playerPoolEntry?.player?.stats?.[0]?.stats || {};
+        recs += (stats['53'] || 0);
+        passTds += (stats['4'] || 0);
+        if ((stats['42'] || 0) >= 100 || (stats['24'] || 0) >= 100 || (stats['3'] || 0) >= 300) {
+          bonuses += 1;
+        }
+      });
+      return { hasData: true, recs, passTds, bonuses };
+    }
+
+    function ingestCsvScores(csvText, platformLabel = 'CSV') {
+      const lines = csvText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) throw new Error('Need at least 2 teams in CSV.');
+
+      const parsedRows = lines.map((line, idx) => {
+        const parts = line.split(/,|\t/).map(p => p.trim());
+        const name = parts[0] || `Team ${idx + 1}`;
+        const scores = parts.slice(1).map(Number).filter(n => !isNaN(n));
+        return { name, scores };
+      }).filter(r => r.scores.length > 0);
+
+      if (parsedRows.length < 2) throw new Error('Could not find numeric weekly scores.');
+
+      const weeksCount = Math.min(...parsedRows.map(r => r.scores.length));
+      state.platform = platformLabel;
+      state.leagueName = `2026 Imported ${platformLabel} League`;
+      state.seasonYear = 2026;
+      state.weeksCount = weeksCount;
+      state.hasPositionalStats = false;
+      state.teams = parsedRows.map((r, i) => ({
+        id: i + 1,
+        name: r.name,
+        owner: `${platformLabel} Manager`,
+        weeklyBaseScores: r.scores.slice(0, weeksCount),
+        weeklyStats: r.scores.slice(0, weeksCount).map(pts => ({
+          recs: Math.round((pts / 115) * 20),
+          passTds: Math.round((pts / 115) * 1.8),
+          bonuses: pts > 130 ? 2 : 1
+        })),
+        opponents: Array(weeksCount).fill(null)
+      }));
+
+      updateLeagueHeader();
+      runSimulation();
+      saveCurrentSeasonToDynasty();
+    }
+
+    // =========================================================================
+    // DEMO LEAGUE GENERATOR (SUPPORTS ESPN, SLEEPER & YAHOO PRESETS)
+    // =========================================================================
+    function loadDemoLeague(platform = 'espn', notify = false) {
+      const demoTeamsMeta = [
+        { id: 1,  name: 'Bucky Charms',           owner: 'Jordan M.',  power: 129, consistency: 13 },
+        { id: 2,  name: 'Bijan Mustard Seed',     owner: 'Tyler K.',   power: 126, consistency: 14 },
+        { id: 3,  name: 'Gibbs Me Liberty',       owner: 'Marcus D.',  power: 124, consistency: 16 },
+        { id: 4,  name: 'Amon-Ra Dog',            owner: 'Chris W.',   power: 121, consistency: 12 },
+        { id: 5,  name: 'Puka Shell Necklace',    owner: 'Devon R.',   power: 119, consistency: 15 },
+        { id: 6,  name: 'Saquon Deez Hurdles',    owner: 'Alex P.',    power: 117, consistency: 17 },
+        { id: 7,  name: 'CeeDee’s Nuts',          owner: 'Sam T.',     power: 112, consistency: 19 },
+        { id: 8,  name: 'Ja’Marr Chase Bank',     owner: 'Nate L.',    power: 115, consistency: 15 },
+        { id: 9,  name: 'LaPorta Potty',          owner: 'Ryan B.',    power: 110, consistency: 14 },
+        { id: 10, name: 'Achane Reaction',        owner: 'Kevin S.',   power: 108, consistency: 18 },
+        { id: 11, name: 'Breece Lightning',       owner: 'Eric H.',    power: 104, consistency: 15 },
+        { id: 12, name: '4th & Drunk',            owner: 'Pat G.',     power: 98,  consistency: 16 }
+      ];
+
+      let seed = platform === 'yahoo' ? 20261111 : platform === 'sleeper' ? 20262222 : 20260901;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
+      const weeks = 14;
+      const n = demoTeamsMeta.length;
+
+      const schedule = [];
+      const indices = Array.from({ length: n }, (_, i) => i);
+      for (let w = 0; w < weeks; w++) {
+        const weekMatchups = [];
+        for (let i = 0; i < n / 2; i++) {
+          weekMatchups.push([indices[i], indices[n - 1 - i]]);
+        }
+        schedule.push(weekMatchups);
+        const last = indices.pop();
+        indices.splice(1, 0, last);
+      }
+
+      const teams = demoTeamsMeta.map((meta) => ({
+        id: meta.id,
+        name: meta.name,
+        owner: meta.owner,
+        weeklyBaseScores: [],
+        weeklyStats: [],
+        opponents: Array(weeks).fill(null)
+      }));
+
+      for (let w = 0; w < weeks; w++) {
+        schedule[w].forEach(([a, b]) => {
+          teams[a].opponents[w] = teams[b].id;
+          teams[b].opponents[w] = teams[a].id;
+        });
+
+        teams.forEach((team, idx) => {
+          const meta = demoTeamsMeta[idx];
+          const z = (rand() + rand() + rand() - 1.5) * 2;
+          let baseScore = +(meta.power + z * meta.consistency).toFixed(2);
+
+          if (team.id === 1 && [1, 4, 7, 11].includes(w)) {
+            baseScore = +(128 + rand() * 8).toFixed(2);
+          }
+          if (team.id === 7 && [0, 3, 5, 8, 12].includes(w)) {
+            baseScore = +(96 + rand() * 7).toFixed(2);
+          }
+
+          const recs = Math.max(12, Math.round((baseScore / 115) * (21 + (rand() - 0.5) * 8)));
+          const teRecs = Math.max(1, Math.round(recs * (0.18 + rand() * 0.14)));
+          const passTds = Math.max(0, Math.min(5, Math.round((baseScore / 115) * (1.8 + (rand() - 0.4) * 2))));
+          const firstDowns = Math.max(8, Math.round((baseScore / 115) * (18 + (rand() - 0.5) * 6)));
+          const ints = Math.max(0, Math.min(3, Math.round(rand() * 1.6)));
+          const passYds = Math.max(140, Math.round((baseScore / 115) * (245 + (rand() - 0.5) * 80)));
+          const bonuses = Math.max(0, Math.min(4, Math.round((baseScore > 125 ? 2 : 1) + (rand() - 0.5) * 2)));
+          const bigPlays = Math.max(0, Math.min(3, Math.round((baseScore > 122 ? 1.2 : 0.4) + (rand() - 0.5))));
+
+          team.weeklyBaseScores.push(baseScore);
+          team.weeklyStats.push({ recs, teRecs, passTds, firstDowns, ints, passYds, bonuses, bigPlays });
+        });
+
+        [0, 3, 5, 8, 12].forEach((luckyWeek) => {
+          if (w === luckyWeek) {
+            const oppId = teams[6].opponents[w];
+            const oppIdx = teams.findIndex(t => t.id === oppId);
+            if (oppIdx !== -1 && oppIdx !== 0) {
+              teams[oppIdx].weeklyBaseScores[w] = +(teams[6].weeklyBaseScores[w] - (1.4 + rand() * 3.5)).toFixed(2);
+            }
+          }
+        });
+
+        [1, 4, 7, 11].forEach((unluckyWeek) => {
+          if (w === unluckyWeek) {
+            const oppId = teams[0].opponents[w];
+            const oppIdx = teams.findIndex(t => t.id === oppId);
+            if (oppIdx !== -1) {
+              teams[oppIdx].weeklyBaseScores[w] = +(teams[0].weeklyBaseScores[w] + (1.1 + rand() * 2.8)).toFixed(2);
+            }
+          }
+        });
+      }
+
+      const platformTitles = {
+        espn: { label: 'ESPN', title: '2026 JAC Memorial Fantasy League (Demo)' },
+        sleeper: { label: 'Sleeper', title: '2026 Sleeper Dynasty Demo League' },
+        yahoo: { label: 'Yahoo', title: '2026 Yahoo Pro-12 Demo League' }
+      };
+      const chosen = platformTitles[platform] || platformTitles.espn;
+
+      state.platform = chosen.label;
+      state.leagueName = chosen.title;
+      state.seasonYear = 2026;
+      state.weeksCount = weeks;
+      state.teams = teams;
+      state.hasPositionalStats = true;
+      state.baselineRules = { ppr: 1, tep: 0, passTd: 4, ppfd: 0, intPts: -2, passYdPerPt: 25, bonus: false, bigPlayBonus: false };
+      state.scoringRules = { ...state.baselineRules };
+
+      syncRuleButtonsUI();
+      updateLeagueHeader();
+      runSimulation();
+      saveCurrentSeasonToDynasty();
+
+      if (notify) {
+        showToast(`Loaded 2026 ${chosen.label} 12-team demo league!`, 'success');
+      }
+    }
+
+    // =========================================================================
+    // SIMULATION CONTROLS & RULE SETTERS
+    // =========================================================================
+    function setSimulationMode(mode) {
+      state.simMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        if (btn.dataset.mode === mode) {
+          btn.className = 'mode-btn tap-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-emerald-600 text-white shadow-md shadow-emerald-600/20';
+        } else {
+          btn.className = 'mode-btn tap-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-slate-300 hover:bg-slate-700';
+        }
+      });
+      runSimulation();
+    }
+
+    function setPlayoffSpots(spots) {
+      state.playoffSpots = spots;
+      [4, 6, 7, 8].forEach(n => {
+        const btn = document.getElementById(`cutoff-${n}`);
+        if (!btn) return;
+        btn.className = n === spots
+          ? 'cutoff-btn tap-target px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition'
+          : 'cutoff-btn tap-target px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+      });
+      document.getElementById('footer-cutoff-num').textContent = spots;
+      runSimulation();
+    }
+
+    function setTiebreakerRule(rule) {
+      state.tiebreaker = rule;
+      runSimulation();
+    }
+
+    function setScoringRule(key, val) {
+      state.scoringRules[key] = val;
+      syncRuleButtonsUI();
+      runSimulation();
+    }
+
+    function resetScoringRules() {
+      state.scoringRules = { ...state.baselineRules };
+      syncRuleButtonsUI();
+      runSimulation();
+      showToast('Scoring rules reset to league baseline.', 'info');
+    }
+
+    function syncRuleButtonsUI() {
+      const activeClass = 'tap-target py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition';
+      const inactiveClass = 'tap-target py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+
+      [0, 0.5, 1].forEach(v => {
+        document.getElementById(`ppr-${v}`).className = `ppr-btn ${state.scoringRules.ppr === v ? activeClass : inactiveClass}`;
+        document.getElementById(`tep-${v}`).className = `tep-btn ${state.scoringRules.tep === v ? activeClass : inactiveClass}`;
+        document.getElementById(`ppfd-${v}`).className = `ppfd-btn ${state.scoringRules.ppfd === v ? activeClass : inactiveClass}`;
+      });
+      [4, 6].forEach(v => {
+        document.getElementById(`passtd-${v}`).className = `passtd-btn ${state.scoringRules.passTd === v ? activeClass : inactiveClass}`;
+      });
+      [-1, -2, -3].forEach(v => {
+        document.getElementById(`int-${v}`).className = `int-btn ${state.scoringRules.intPts === v ? activeClass : inactiveClass}`;
+      });
+      [25, 20].forEach(v => {
+        document.getElementById(`passyd-${v}`).className = `passyd-btn ${state.scoringRules.passYdPerPt === v ? activeClass : inactiveClass}`;
+      });
+      [false, true].forEach(v => {
+        document.getElementById(`bonus-${v}`).className = `bonus-btn ${state.scoringRules.bonus === v ? activeClass : inactiveClass}`;
+        document.getElementById(`bigplay-${v}`).className = `bigplay-btn ${state.scoringRules.bigPlayBonus === v ? activeClass : inactiveClass}`;
+      });
+
+      document.getElementById('scoring-basis-label').textContent = state.hasPositionalStats
+        ? 'Exact Box-Score Model'
+        : 'Calibrated Positional Model';
+    }
+    }
+
+    // =========================================================================
+    // SIMULATION CONTROLS & RULE SETTERS
+    // =========================================================================
+    function setSimulationMode(mode) {
+      state.simMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        if (btn.dataset.mode === mode) {
+          btn.className = 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-emerald-600 text-white shadow-md shadow-emerald-600/20';
+        } else {
+          btn.className = 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-slate-300 hover:bg-slate-700';
+        }
+      });
+      runSimulation();
+    }
+
+    function setPlayoffSpots(spots) {
+      state.playoffSpots = spots;
+      [4, 6, 8].forEach(n => {
+        const btn = document.getElementById(`cutoff-${n}`);
+        btn.className = n === spots
+          ? 'cutoff-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition'
+          : 'cutoff-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+      });
+      document.getElementById('footer-cutoff-num').textContent = spots;
+      runSimulation();
+    }
+
+    function setScoringRule(key, val) {
+      state.scoringRules[key] = val;
+      syncRuleButtonsUI();
+      runSimulation();
+    }
+
+    function resetScoringRules() {
+      state.scoringRules = { ppr: 1, passTd: 4, bonus: false };
+      syncRuleButtonsUI();
+      runSimulation();
+      showToast('Scoring rules reset to baseline (1.0 PPR, 4-pt Pass TD, No Bonuses).', 'info');
+    }
+
+    function syncRuleButtonsUI() {
+      [0, 0.5, 1].forEach(v => {
+        const el = document.getElementById(`ppr-${v}`);
+        el.className = state.scoringRules.ppr === v
+          ? 'ppr-btn py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition'
+          : 'ppr-btn py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+      });
+      [4, 6].forEach(v => {
+        const el = document.getElementById(`passtd-${v}`);
+        el.className = state.scoringRules.passTd === v
+          ? 'passtd-btn py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition'
+          : 'passtd-btn py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+      });
+      [false, true].forEach(v => {
+        const el = document.getElementById(`bonus-${v}`);
+        el.className = state.scoringRules.bonus === v
+          ? 'bonus-btn py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition'
+          : 'bonus-btn py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+      });
+
+      document.getElementById('scoring-basis-label').textContent = state.hasPositionalStats
+        ? 'Positional Box-Score Model'
+        : 'Estimated Positional Distribution';
+    }
+
+    function updateLeagueHeader() {
+      const badge = document.getElementById('platform-badge');
+      badge.textContent = state.platform;
+      if (state.platform === 'Yahoo') {
+        badge.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-purple-500/15 text-purple-300 border border-purple-500/30';
+      } else if (state.platform === 'Sleeper') {
+        badge.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30';
+      } else {
+        badge.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      }
+
+      document.getElementById('league-title').textContent = state.leagueName;
+      document.getElementById('league-meta-badge').textContent = `${state.teams.length} Teams • ${state.weeksCount} Weeks`;
+    }
+
+    // =========================================================================
+    // CORE SIMULATION ENGINE
+    // =========================================================================
+    function getAdjustedWeeklyScore(team, weekIdx) {
+      const base = team.weeklyBaseScores[weekIdx] || 0;
+      const stats = team.weeklyStats[weekIdx] || buildEstimatedWeeklyStats(base);
+      const bRules = state.baselineRules;
+      const cur = state.scoringRules;
+
+      const pprDelta = (cur.ppr - bRules.ppr) * (stats.recs || 0);
+      const tepDelta = (cur.tep - bRules.tep) * (stats.teRecs || 0);
+      const passTdDelta = (cur.passTd - bRules.passTd) * (stats.passTds || 0);
+      const ppfdDelta = (cur.ppfd - bRules.ppfd) * (stats.firstDowns || 0);
+      const intDelta = (cur.intPts - bRules.intPts) * (stats.ints || 0);
+      const passYdDelta = ((stats.passYds || 0) / cur.passYdPerPt) - ((stats.passYds || 0) / bRules.passYdPerPt);
+      const bonusDelta = (cur.bonus ? 1 : 0) * (stats.bonuses || 0) * 3 - (bRules.bonus ? 1 : 0) * (stats.bonuses || 0) * 3;
+      const bigPlayDelta = (cur.bigPlayBonus ? 1 : 0) * (stats.bigPlays || 0) * 2 - (bRules.bigPlayBonus ? 1 : 0) * (stats.bigPlays || 0) * 2;
+
+      return +(base + pprDelta + tepDelta + passTdDelta + ppfdDelta + intDelta + passYdDelta + bonusDelta + bigPlayDelta).toFixed(2);
+    }
+
+    function runSimulation() {
+      const teams = state.teams;
+      const weeks = state.weeksCount;
+      const numTeams = teams.length;
+      if (!numTeams) return;
+
+      const adjScores = teams.map(t =>
+        Array.from({ length: weeks }, (_, w) => getAdjustedWeeklyScore(t, w))
+      );
+
+      const weeklyMedians = [];
+      for (let w = 0; w < weeks; w++) {
+        const scoresThisWeek = adjScores.map(arr => arr[w]).sort((a, b) => a - b);
+        const mid = Math.floor(numTeams / 2);
+        const median = numTeams % 2 === 0
+          ? +((scoresThisWeek[mid - 1] + scoresThisWeek[mid]) / 2).toFixed(2)
+          : scoresThisWeek[mid];
+        weeklyMedians.push(median);
+      }
+
+      const teamIdToIndex = {};
+      teams.forEach((t, idx) => { teamIdToIndex[t.id] = idx; });
+
+      const results = teams.map((team, idx) => {
+        let h2hW = 0, h2hL = 0, h2hT = 0;
+        let medW = 0, medL = 0, medT = 0;
+        let allPlayW = 0, allPlayL = 0, allPlayT = 0;
+        let pf = 0, pa = 0;
+
+        for (let w = 0; w < weeks; w++) {
+          const myScore = adjScores[idx][w];
+          pf += myScore;
+
+          const oppId = team.opponents[w];
+          if (oppId !== null && teamIdToIndex[oppId] !== undefined) {
+            const oppScore = adjScores[teamIdToIndex[oppId]][w];
+            pa += oppScore;
+            if (myScore > oppScore) h2hW++;
+            else if (myScore < oppScore) h2hL++;
+            else h2hT++;
+          }
+
+          const med = weeklyMedians[w];
+          if (myScore > med) medW++;
+          else if (myScore < med) medL++;
+          else medT++;
+
+          for (let otherIdx = 0; otherIdx < numTeams; otherIdx++) {
+            if (otherIdx === idx) continue;
+            const otherScore = adjScores[otherIdx][w];
+            if (myScore > otherScore) allPlayW++;
+            else if (myScore < otherScore) allPlayL++;
+            else allPlayT++;
+          }
+        }
+
+        const combW = h2hW + medW;
+        const combL = h2hL + medL;
+        const combT = h2hT + medT;
+
+        const totalAllPlayGames = allPlayW + allPlayL + allPlayT;
+        const allPlayWinPct = totalAllPlayGames > 0 ? (allPlayW + 0.5 * allPlayT) / totalAllPlayGames : 0;
+        const expectedH2HWins = allPlayWinPct * weeks;
+        const luckIndex = +(h2hW + 0.5 * h2hT - expectedH2HWins).toFixed(1);
+
+        return {
+          id: team.id,
+          name: team.name,
+          owner: team.owner,
+          weeklyScores: adjScores[idx],
+          h2hW, h2hL, h2hT,
+          medW, medL, medT,
+          combW, combL, combT,
+          allPlayW, allPlayL, allPlayT,
+          pf: +pf.toFixed(2),
+          pa: +pa.toFixed(2),
+          luckIndex
+        };
+      });
+
+      const baselineH2H = teams.map((team) => {
+        let wCount = 0, tCount = 0, basePf = 0;
+        for (let w = 0; w < weeks; w++) {
+          const s = team.weeklyBaseScores[w];
+          basePf += s;
+          const oppId = team.opponents[w];
+          if (oppId !== null && teamIdToIndex[oppId] !== undefined) {
+            const oppS = teams[teamIdToIndex[oppId]].weeklyBaseScores[w];
+            if (s > oppS) wCount++;
+            else if (s === oppS) tCount++;
+          }
+        }
+        return { id: team.id, score: wCount + 0.5 * tCount, pf: basePf };
+      }).sort((a, b) => (b.score - a.score) || (b.pf - a.pf));
+
+      const actualRankMap = {};
+      baselineH2H.forEach((item, idx) => {
+        actualRankMap[item.id] = idx + 1;
+      });
+
+      const getSortMetric = (r) => {
+        switch (state.simMode) {
+          case 'h2h': return r.h2hW + 0.5 * r.h2hT;
+          case 'median_only': return r.medW + 0.5 * r.medT;
+          case 'all_play': return r.allPlayW + 0.5 * r.allPlayT;
+          case 'pf_only': return r.pf;
+          case 'h2h_median':
+          default: return r.combW + 0.5 * r.combT;
+        }
+      };
+
+      results.sort((a, b) => {
+        const diff = getSortMetric(b) - getSortMetric(a);
+        if (Math.abs(diff) > 0.0001) return diff;
+        if (state.tiebreaker === 'pa') return b.pa - a.pa;
+        if (state.tiebreaker === 'all_play') return (b.allPlayW + 0.5 * b.allPlayT) - (a.allPlayW + 0.5 * a.allPlayT);
+        return b.pf - a.pf;
+      });
+
+      results.forEach((r, idx) => {
+        r.simRank = idx + 1;
+        r.actualRank = actualRankMap[r.id];
+        r.rankDelta = r.actualRank - r.simRank;
+        r.actualInPlayoffs = r.actualRank <= state.playoffSpots;
+        r.simInPlayoffs = r.simRank <= state.playoffSpots;
+      });
+
+      state.lastSimulatedStandings = results;
+      state.lastWeeklyMedians = weeklyMedians;
+
+      renderHighlightCards(results);
+      renderStandingsTable(results);
+      renderWeeklyMatrix(results, weeklyMedians);
+      if (state.activeTab === 'dynasty') {
+        renderDynastyTracker();
+      }
+    }
+
+    // =========================================================================
+    // MULTI-YEAR HISTORICAL & DYNASTY TRACKER (LOCALSTORAGE PERSISTENCE)
+    // =========================================================================
+    function loadDynastyArchiveFromStorage() {
+      try {
+        const saved = localStorage.getItem(DYNASTY_STORAGE_KEY);
+        if (saved) {
+          state.dynastyArchive = JSON.parse(saved);
+        }
+      } catch (e) {
+        console.warn('Could not read dynasty archive from localStorage:', e);
+      }
+      updateDynastyPillCount();
+    }
+
+    function saveCurrentSeasonToDynasty() {
+      if (!state.lastSimulatedStandings.length) return;
+      const key = `${state.platform}_${state.leagueName}_${state.seasonYear}`;
+      state.dynastyArchive[key] = {
+        key,
+        platform: state.platform,
+        leagueName: state.leagueName,
+        seasonYear: state.seasonYear,
+        standings: state.lastSimulatedStandings.map(r => ({
+          name: r.name,
+          owner: r.owner,
+          h2hW: r.h2hW, h2hL: r.h2hL, h2hT: r.h2hT,
+          medW: r.medW, medL: r.medL, medT: r.medT,
+          combW: r.combW, combL: r.combL, combT: r.combT,
+          pf: r.pf,
+          luckIndex: r.luckIndex
+        }))
+      };
+      try {
+        localStorage.setItem(DYNASTY_STORAGE_KEY, JSON.stringify(state.dynastyArchive));
+      } catch (e) {
+        console.warn('Could not save dynasty archive:', e);
+      }
+      updateDynastyPillCount();
+      if (state.activeTab === 'dynasty') {
+        renderDynastyTracker();
+      }
+    }
+
+    function updateDynastyPillCount() {
+      const count = Object.keys(state.dynastyArchive).length;
+      document.getElementById('dynasty-count-pill').textContent = `${count} yr${count === 1 ? '' : 's'}`;
+    }
+
+    function clearDynastyArchive() {
+      state.dynastyArchive = {};
+      localStorage.removeItem(DYNASTY_STORAGE_KEY);
+      saveCurrentSeasonToDynasty();
+      renderDynastyTracker();
+      showToast('Cleared historical archive (kept active season).', 'info');
+    }
+
+    function renderDynastyTracker() {
+      const seasonsBar = document.getElementById('dynasty-seasons-bar');
+      const tbody = document.getElementById('dynasty-tbody');
+      const archivedSeasons = Object.values(state.dynastyArchive).sort((a, b) => b.seasonYear - a.seasonYear);
+
+      seasonsBar.innerHTML = `<span class="font-bold text-slate-300 mr-1">Saved Seasons (${archivedSeasons.length}):</span>` +
+        archivedSeasons.map(s => `
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-medium">
+            <span class="text-emerald-400 font-bold">${escapeHtml(s.platform)}</span> • ${escapeHtml(s.leagueName)}
+          </span>
+        `).join('');
+
+      const managerTotals = {};
+      archivedSeasons.forEach(season => {
+        season.standings.forEach(row => {
+          // Group by manager name if meaningful, otherwise team name
+          const key = (row.owner && !row.owner.startsWith('Manager #'))
+            ? row.owner.toLowerCase().trim()
+            : row.name.toLowerCase().trim();
+
+          if (!managerTotals[key]) {
+            managerTotals[key] = {
+              displayName: row.owner && !row.owner.startsWith('Manager #') ? row.owner : row.name,
+              latestTeam: row.name,
+              seasons: 0,
+              h2hW: 0, h2hL: 0, h2hT: 0,
+              medW: 0, medL: 0, medT: 0,
+              combW: 0, combL: 0, combT: 0,
+              pf: 0,
+              luckSum: 0
+            };
+          }
+          const m = managerTotals[key];
+          m.seasons += 1;
+          m.latestTeam = row.name;
+          m.h2hW += row.h2hW; m.h2hL += row.h2hL; m.h2hT += row.h2hT;
+          m.medW += row.medW; m.medL += row.medL; m.medT += row.medT;
+          m.combW += row.combW; m.combL += row.combL; m.combT += row.combT;
+          m.pf += row.pf;
+          m.luckSum += row.luckIndex;
+        });
+      });
+
+      const list = Object.values(managerTotals).map(m => {
+        const totalGames = m.combW + m.combL + m.combT;
+        const winPct = totalGames > 0 ? ((m.combW + 0.5 * m.combT) / totalGames) * 100 : 0;
+        return { ...m, winPct };
+      }).sort((a, b) => (b.winPct - a.winPct) || (b.pf - a.pf));
+
+      tbody.innerHTML = list.map((m, idx) => {
+        const luckColor = m.luckSum >= 2 ? 'text-amber-400 font-bold' : m.luckSum <= -2 ? 'text-rose-400 font-bold' : 'text-slate-400';
+        const luckStr = `${m.luckSum > 0 ? '+' : ''}${m.luckSum.toFixed(1)}`;
+        return `
+          <tr class="hover:bg-slate-800/45 transition">
+            <td class="py-3.5 px-4 text-center font-mono font-extrabold text-white">#${idx + 1}</td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-white">${escapeHtml(m.displayName)}</div>
+              <div class="text-xs text-slate-400">Latest: ${escapeHtml(m.latestTeam)}</div>
+            </td>
+            <td class="py-3.5 px-3 text-center font-mono text-slate-300">${m.seasons}</td>
+            <td class="py-3.5 px-3 text-center font-mono font-extrabold text-emerald-300 bg-emerald-500/5">${formatRecord(m.combW, m.combL, m.combT)}</td>
+            <td class="py-3.5 px-3 text-center font-mono font-bold text-white">${m.winPct.toFixed(1)}%</td>
+            <td class="py-3.5 px-3 text-center font-mono text-slate-300">${formatRecord(m.h2hW, m.h2hL, m.h2hT)}</td>
+            <td class="py-3.5 px-3 text-center font-mono text-slate-300">${formatRecord(m.medW, m.medL, m.medT)}</td>
+            <td class="py-3.5 px-3 text-right font-mono font-semibold text-white">${m.pf.toFixed(1)}</td>
+            <td class="py-3.5 px-4 text-center font-mono ${luckColor}">${luckStr}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDERERS: HIGHLIGHT CARDS, STANDINGS TABLE, HEATMAP MATRIX
+    // =========================================================================
+    function formatRecord(w, l, t) {
+      return t > 0 ? `${w}-${l}-${t}` : `${w}-${l}`;
+    }
+
+    function getPrimarySimRecordString(r) {
+      switch (state.simMode) {
+        case 'h2h': return formatRecord(r.h2hW, r.h2hL, r.h2hT);
+        case 'median_only': return formatRecord(r.medW, r.medL, r.medT);
+        case 'all_play': return formatRecord(r.allPlayW, r.allPlayL, r.allPlayT);
+        case 'pf_only': return `${r.pf.toFixed(1)} pts`;
+        case 'h2h_median':
+        default: return formatRecord(r.combW, r.combL, r.combT);
+      }
+    }
+
+    function renderHighlightCards(results) {
+      const sortedByGain = [...results].sort((a, b) => (b.rankDelta - a.rankDelta) || (b.pf - a.pf));
+      const winner = sortedByGain[0];
+
+      const wBadge = document.getElementById('winner-delta-badge');
+      const wName = document.getElementById('winner-team-name');
+      const wDesc = document.getElementById('winner-desc');
+
+      if (winner && winner.rankDelta > 0) {
+        wBadge.textContent = `+${winner.rankDelta} ▲`;
+        wBadge.className = 'px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300';
+        wName.textContent = winner.name;
+        const playoffNote = (!winner.actualInPlayoffs && winner.simInPlayoffs)
+          ? ' and sneaks INTO the playoffs!'
+          : '.';
+        wDesc.textContent = `Jumps from #${winner.actualRank} to #${winner.simRank} (${getPrimarySimRecordString(winner)}, ${winner.pf.toFixed(1)} PF)${playoffNote}`;
+      } else {
+        wBadge.textContent = '0 —';
+        wName.textContent = results[0]?.name || '—';
+        wDesc.textContent = 'No upward rank shifts under current settings.';
+      }
+
+      const sortedByDrop = [...results].sort((a, b) => (a.rankDelta - b.rankDelta) || (a.pf - b.pf));
+      const dropper = sortedByDrop[0];
+
+      const lBadge = document.getElementById('loser-delta-badge');
+      const lName = document.getElementById('loser-team-name');
+      const lDesc = document.getElementById('loser-desc');
+
+      if (dropper && dropper.rankDelta < 0) {
+        lBadge.textContent = `${dropper.rankDelta} ▼`;
+        lBadge.className = 'px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-rose-500/15 text-rose-300';
+        lName.textContent = dropper.name;
+        const playoffNote = (dropper.actualInPlayoffs && !dropper.simInPlayoffs)
+          ? ' and gets knocked OUT of the playoffs!'
+          : '.';
+        lDesc.textContent = `Drops from #${dropper.actualRank} to #${dropper.simRank} (Luck Index: ${dropper.luckIndex > 0 ? '+' : ''}${dropper.luckIndex} wins)${playoffNote}`;
+      } else {
+        lBadge.textContent = '0 —';
+        lName.textContent = results[results.length - 1]?.name || '—';
+        lDesc.textContent = 'No downward rank shifts under current settings.';
+      }
+
+      const newlyIn = results.filter(r => !r.actualInPlayoffs && r.simInPlayoffs);
+      const newlyOut = results.filter(r => r.actualInPlayoffs && !r.simInPlayoffs);
+
+      const sBadge = document.getElementById('shakeup-count-badge');
+      const sHead = document.getElementById('shakeup-headline');
+      const sDesc = document.getElementById('shakeup-desc');
+
+      sBadge.textContent = `${newlyIn.length} Swap${newlyIn.length === 1 ? '' : 's'}`;
+      if (newlyIn.length > 0) {
+        sHead.textContent = `IN: ${newlyIn.map(t => t.name).join(', ')}`;
+        sDesc.textContent = `Knocked OUT: ${newlyOut.map(t => t.name).join(', ')} (Top ${state.playoffSpots} cutoff).`;
+      } else {
+        sHead.textContent = `Same Top ${state.playoffSpots} Playoff Field`;
+        sDesc.textContent = 'Seeding order shifted, but the exact same teams qualify for the postseason.';
+      }
+    }
+
+    function renderStandingsTable(results) {
+      const tbody = document.getElementById('standings-tbody');
+      tbody.innerHTML = '';
+
+      results.forEach((r, idx) => {
+        const isCutline = (idx + 1) === state.playoffSpots;
+        const tr = document.createElement('tr');
+        tr.className = `transition hover:bg-slate-800/45 ${isCutline ? 'playoff-cutline' : ''} ${r.simInPlayoffs ? 'bg-emerald-950/10' : ''}`;
+
+        let deltaHtml = `<span class="text-slate-500 font-mono text-xs">—</span>`;
+        if (r.rankDelta > 0) {
+          deltaHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400">+${r.rankDelta} ▲</span>`;
+        } else if (r.rankDelta < 0) {
+          deltaHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-rose-500/15 text-rose-400">${r.rankDelta} ▼</span>`;
+        }
+
+        let luckColor = 'text-slate-400';
+        if (r.luckIndex >= 1.5) luckColor = 'text-amber-400 font-bold';
+        else if (r.luckIndex <= -1.5) luckColor = 'text-rose-400 font-bold';
+        const luckStr = `${r.luckIndex > 0 ? '+' : ''}${r.luckIndex.toFixed(1)}`;
+
+        let statusBadge = '';
+        if (r.simInPlayoffs && !r.actualInPlayoffs) {
+          statusBadge = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">NEW IN ★</span>`;
+        } else if (!r.simInPlayoffs && r.actualInPlayoffs) {
+          statusBadge = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40">KNOCKED OUT</span>`;
+        } else if (r.simInPlayoffs) {
+          statusBadge = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-emerald-400 border border-slate-700">IN (Top ${state.playoffSpots})</span>`;
+        } else {
+          statusBadge = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-900 text-slate-500 border border-slate-800">OUT</span>`;
+        }
+
+        tr.innerHTML = `
+          <td class="py-3.5 px-4 text-center font-mono font-extrabold text-white">#${r.simRank}</td>
+          <td class="py-3.5 px-3 text-center">${deltaHtml}</td>
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-white">${escapeHtml(r.name)}</div>
+            <div class="text-xs text-slate-400">${escapeHtml(r.owner)} <span class="text-slate-600">• Actual #${r.actualRank}</span></div>
+          </td>
+          <td class="py-3.5 px-3 text-center font-mono font-extrabold text-emerald-300 bg-emerald-500/5">${getPrimarySimRecordString(r)}</td>
+          <td class="py-3.5 px-3 text-center font-mono text-slate-300">${formatRecord(r.h2hW, r.h2hL, r.h2hT)}</td>
+          <td class="py-3.5 px-3 text-center font-mono text-slate-300">${formatRecord(r.medW, r.medL, r.medT)}</td>
+          <td class="py-3.5 px-3 text-center font-mono text-slate-400">${formatRecord(r.allPlayW, r.allPlayL, r.allPlayT)}</td>
+          <td class="py-3.5 px-3 text-right font-mono font-semibold text-white">${r.pf.toFixed(2)}</td>
+          <td class="py-3.5 px-3 text-right font-mono text-slate-400">${r.pa.toFixed(2)}</td>
+          <td class="py-3.5 px-3 text-center font-mono ${luckColor}">${luckStr}</td>
+          <td class="py-3.5 px-4 text-right">${statusBadge}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderWeeklyMatrix(results, weeklyMedians) {
+      const thead = document.getElementById('matrix-thead');
+      const tbody = document.getElementById('matrix-tbody');
+      const tfoot = document.getElementById('matrix-tfoot');
+
+      let headHtml = `<tr><th class="py-3 px-4 sticky left-0 bg-slate-900 z-10 min-w-[170px]">Team</th>`;
+      for (let w = 0; w < state.weeksCount; w++) {
+        headHtml += `<th class="py-3 px-2.5 text-center min-w-[68px]">Wk ${w + 1}</th>`;
+      }
+      headHtml += `<th class="py-3 px-3 text-center">Med Rec</th></tr>`;
+      thead.innerHTML = headHtml;
+
+      tbody.innerHTML = '';
+      results.forEach((r) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/40';
+        let rowHtml = `<td class="py-2.5 px-4 sticky left-0 bg-slate-950/95 font-sans font-bold text-white border-r border-slate-800 truncate max-w-[190px]">
+          <span class="text-slate-500 font-mono mr-1.5">#${r.simRank}</span>${escapeHtml(r.name)}
+        </td>`;
+
+        for (let w = 0; w < state.weeksCount; w++) {
+          const score = r.weeklyScores[w];
+          const med = weeklyMedians[w];
+          let cellClass = 'text-slate-300';
+          if (score > med) {
+            cellClass = 'bg-emerald-500/15 text-emerald-300 font-semibold';
+          } else if (score < med) {
+            cellClass = 'bg-rose-500/10 text-rose-300/90';
+          } else {
+            cellClass = 'bg-amber-500/15 text-amber-300';
+          }
+          rowHtml += `<td class="py-2.5 px-2 text-center ${cellClass}">${score.toFixed(1)}</td>`;
+        }
+
+        rowHtml += `<td class="py-2.5 px-3 text-center font-bold text-white bg-slate-900/70">${formatRecord(r.medW, r.medL, r.medT)}</td>`;
+        tr.innerHTML = rowHtml;
+        tbody.appendChild(tr);
+      });
+
+      let footHtml = `<tr><td class="py-3 px-4 sticky left-0 bg-slate-950 font-sans uppercase text-[11px] tracking-wider text-amber-400 border-r border-slate-800">Weekly Median</td>`;
+      for (let w = 0; w < state.weeksCount; w++) {
+        footHtml += `<td class="py-3 px-2 text-center">${weeklyMedians[w].toFixed(1)}</td>`;
+      }
+      footHtml += `<td class="py-3 px-3 text-center text-slate-400">—</td></tr>`;
+      tfoot.innerHTML = footHtml;
+    }
+
+    // =========================================================================
+    // CSV EXPORT & UTILITIES
+    // =========================================================================
+    function exportStandingsCsv() {
+      if (!state.lastSimulatedStandings.length) return;
+      const headers = ['SimRank', 'ActualRank', 'RankShift', 'Team', 'Owner', 'SimRecord', 'ActualH2H', 'MedianRecord', 'AllPlayRecord', 'PointsFor', 'PointsAgainst', 'LuckIndex', 'PlayoffStatus'];
+      const rows = state.lastSimulatedStandings.map(r => [
+        r.simRank,
+        r.actualRank,
+        r.rankDelta,
+        `"${r.name.replace(/"/g, '""')}"`,
+        `"${r.owner.replace(/"/g, '""')}"`,
+        `"${getPrimarySimRecordString(r)}"`,
+        `"${formatRecord(r.h2hW, r.h2hL, r.h2hT)}"`,
+        `"${formatRecord(r.medW, r.medL, r.medT)}"`,
+        `"${formatRecord(r.allPlayW, r.allPlayL, r.allPlayT)}"`,
+        r.pf.toFixed(2),
+        r.pa.toFixed(2),
+        r.luckIndex.toFixed(1),
+        r.simInPlayoffs ? 'IN' : 'OUT'
+      ].join(','));
+
+      const csvContent = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gridironsim_${state.platform.toLowerCase()}_${state.simMode}_${state.seasonYear}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('Downloaded simulated standings CSV!', 'success');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // HIGH-DPI (2X RETINA) BROADCAST GRAPHIC PNG GENERATOR & CLIPBOARD SHARE
+    // =========================================================================
+    function getSimModeDisplayTitle() {
+      const titles = {
+        h2h_median: 'H2H + LEAGUE MEDIAN',
+        h2h: 'STANDARD H2H',
+        median_only: 'MEDIAN-ONLY',
+        all_play: 'ALL-PLAY FORMAT',
+        pf_only: 'PURE POINTS FOR (PF)'
+      };
+      return titles[state.simMode] || 'SIMULATED STANDINGS';
+    }
+
+    function getScoringRulesSummary() {
+      const pprLabel = state.scoringRules.ppr === 0 ? '0.0 STD' : state.scoringRules.ppr === 0.5 ? '0.5 HALF-PPR' : '1.0 FULL PPR';
+      const tepLabel = state.scoringRules.tep > 0 ? ` • +${state.scoringRules.tep} TEP` : '';
+      const tdLabel = ` • ${state.scoringRules.passTd}PT PASS TD`;
+      const ppfdLabel = state.scoringRules.ppfd > 0 ? ` • +${state.scoringRules.ppfd} PPFD` : '';
+      const bonusLabel = state.scoringRules.bonus ? ' • +3PT MILESTONE' : '';
+      return `${pprLabel}${tepLabel}${tdLabel}${ppfdLabel}${bonusLabel}`;
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function truncateCanvasText(ctx, text, maxWidth) {
+      if (ctx.measureText(text).width <= maxWidth) return text;
+      let str = text;
+      while (str.length > 1 && ctx.measureText(str + '…').width > maxWidth) {
+        str = str.slice(0, -1);
+      }
+      return str + '…';
+    }
+
+    function renderStandingsCanvas() {
+      const results = state.lastSimulatedStandings;
+      const dpr = 2;
+      const width = 1160;
+      const headerHeight = 132;
+      const tableHeaderHeight = 46;
+      const rowHeight = 56;
+      const footerHeight = 54;
+      const paddingX = 32;
+      const height = headerHeight + tableHeaderHeight + (results.length * rowHeight) + footerHeight + 24;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, width, height);
+
+      drawRoundedRect(ctx, 16, 16, width - 32, height - 32, 20);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#1e293b';
+      ctx.stroke();
+
+      drawRoundedRect(ctx, 16, 16, width - 32, 6, 4);
+      const grad = ctx.createLinearGradient(16, 0, width - 16, 0);
+      grad.addColorStop(0, '#10b981');
+      grad.addColorStop(0.5, '#14b8a6');
+      grad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 26px Inter, system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(truncateCanvasText(ctx, `[${state.platform.toUpperCase()}] ${state.leagueName}`, 680), paddingX + 12, 66);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 14px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillText(`${results.length} Teams • ${state.weeksCount} Regular Season Weeks • ${getScoringRulesSummary()}`, paddingX + 12, 94);
+
+      const badgeText = `${getSimModeDisplayTitle()} • TOP ${state.playoffSpots}`;
+      ctx.font = '800 12px Inter, system-ui, -apple-system, sans-serif';
+      const badgeW = ctx.measureText(badgeText).width + 28;
+      const badgeX = width - paddingX - 12 - badgeW;
+      drawRoundedRect(ctx, badgeX, 46, badgeW, 32, 10);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = '#34d399';
+      ctx.textAlign = 'center';
+      ctx.fillText(badgeText, badgeX + badgeW / 2, 66);
+
+      const tableTop = headerHeight;
+      ctx.fillStyle = '#151e2e';
+      ctx.fillRect(17, tableTop, width - 34, tableHeaderHeight);
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(17, tableTop);
+      ctx.lineTo(width - 17, tableTop);
+      ctx.moveTo(17, tableTop + tableHeaderHeight);
+      ctx.lineTo(width - 17, tableTop + tableHeaderHeight);
+      ctx.stroke();
+
+      const cols = {
+        rank: 62,
+        shift: 132,
+        team: 192,
+        simRec: 525,
+        h2h: 645,
+        med: 750,
+        allPlay: 855,
+        pf: 965,
+        status: 1068
+      };
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 11px Inter, system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('RANK', cols.rank, tableTop + 27);
+      ctx.fillText('SHIFT', cols.shift, tableTop + 27);
+      ctx.textAlign = 'left';
+      ctx.fillText('TEAM / MANAGER', cols.team, tableTop + 27);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#34d399';
+      ctx.fillText('SIM RECORD', cols.simRec, tableTop + 27);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('ACTUAL H2H', cols.h2h, tableTop + 27);
+      ctx.fillText('MEDIAN', cols.med, tableTop + 27);
+      ctx.fillText('ALL-PLAY', cols.allPlay, tableTop + 27);
+      ctx.textAlign = 'right';
+      ctx.fillText('POINTS FOR', cols.pf, tableTop + 27);
+      ctx.textAlign = 'center';
+      ctx.fillText('PLAYOFFS', cols.status, tableTop + 27);
+
+      results.forEach((r, idx) => {
+        const y = tableTop + tableHeaderHeight + (idx * rowHeight);
+
+        if (r.simInPlayoffs) {
+          ctx.fillStyle = idx % 2 === 0 ? 'rgba(16, 185, 129, 0.055)' : 'rgba(16, 185, 129, 0.03)';
+          ctx.fillRect(17, y, width - 34, rowHeight);
+        } else if (idx % 2 === 1) {
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.25)';
+          ctx.fillRect(17, y, width - 34, rowHeight);
+        }
+
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.06)';
+        ctx.fillRect(cols.simRec - 52, y, 104, rowHeight);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 15px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`#${r.simRank}`, cols.rank, y + 33);
+
+        if (r.rankDelta > 0) {
+          drawRoundedRect(ctx, cols.shift - 26, y + 16, 52, 24, 6);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+          ctx.fill();
+          ctx.fillStyle = '#34d399';
+          ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.fillText(`+${r.rankDelta} ▲`, cols.shift, y + 32);
+        } else if (r.rankDelta < 0) {
+          drawRoundedRect(ctx, cols.shift - 26, y + 16, 52, 24, 6);
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.16)';
+          ctx.fill();
+          ctx.fillStyle = '#fb7185';
+          ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.fillText(`${r.rankDelta} ▼`, cols.shift, y + 32);
+        } else {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '600 13px "JetBrains Mono", monospace';
+          ctx.fillText('—', cols.shift, y + 33);
+        }
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 15px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(truncateCanvasText(ctx, r.name, 265), cols.team, y + 25);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '500 12px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${truncateCanvasText(ctx, r.owner, 150)}  •  Actual #${r.actualRank}`, cols.team, y + 43);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '800 15px "JetBrains Mono", monospace';
+        ctx.fillText(getPrimarySimRecordString(r), cols.simRec, y + 33);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.fillText(formatRecord(r.h2hW, r.h2hL, r.h2hT), cols.h2h, y + 33);
+        ctx.fillText(formatRecord(r.medW, r.medL, r.medT), cols.med, y + 33);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(formatRecord(r.allPlayW, r.allPlayL, r.allPlayT), cols.allPlay, y + 33);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 14px "JetBrains Mono", monospace';
+        ctx.fillText(r.pf.toFixed(1), cols.pf, y + 33);
+
+        ctx.textAlign = 'center';
+        let pillLabel = 'OUT';
+        let pillBg = '#0f172a';
+        let pillStroke = '#1e293b';
+        let pillText = '#64748b';
+
+        if (r.simInPlayoffs && !r.actualInPlayoffs) {
+          pillLabel = 'NEW IN ★';
+          pillBg = 'rgba(16, 185, 129, 0.22)';
+          pillStroke = 'rgba(16, 185, 129, 0.55)';
+          pillText = '#6ee7b7';
+        } else if (!r.simInPlayoffs && r.actualInPlayoffs) {
+          pillLabel = 'DROPPED';
+          pillBg = 'rgba(244, 63, 94, 0.22)';
+          pillStroke = 'rgba(244, 63, 94, 0.55)';
+          pillText = '#fda4af';
+        } else if (r.simInPlayoffs) {
+          pillLabel = `IN (TOP ${state.playoffSpots})`;
+          pillBg = '#1e293b';
+          pillStroke = '#334155';
+          pillText = '#34d399';
+        }
+
+        drawRoundedRect(ctx, cols.status - 46, y + 16, 92, 24, 12);
+        ctx.fillStyle = pillBg;
+        ctx.fill();
+        ctx.strokeStyle = pillStroke;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = pillText;
+        ctx.font = '800 10px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(pillLabel, cols.status, y + 31);
+
+        const bottomY = y + rowHeight;
+        if ((idx + 1) === state.playoffSpots) {
+          ctx.save();
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(18, bottomY);
+          ctx.lineTo(width - 18, bottomY);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = 'rgba(30, 41, 59, 0.7)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(18, bottomY);
+          ctx.lineTo(width - 18, bottomY);
+          ctx.stroke();
+        }
+      });
+
+      const footerY = height - 34;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 12px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillText(`Dashed green line indicates Top ${state.playoffSpots} playoff cutline • Tiebreaker: Total Points For`, paddingX + 12, footerY);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#10b981';
+      ctx.font = '800 12px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillText('Generated by GridironSim', width - paddingX - 12, footerY);
+
+      return canvas;
+    }
+
+    function renderHeatmapCanvas() {
+      const results = state.lastSimulatedStandings;
+      const medians = state.lastWeeklyMedians;
+      const weeks = state.weeksCount;
+      const dpr = 2;
+
+      const teamColW = 235;
+      const weekColW = 74;
+      const summaryColW = 96;
+      const sidePad = 32;
+      const width = Math.max(1020, sidePad * 2 + teamColW + (weeks * weekColW) + summaryColW);
+
+      const headerHeight = 128;
+      const tableHeaderH = 44;
+      const rowHeight = 46;
+      const medianRowH = 46;
+      const footerHeight = 52;
+      const height = headerHeight + tableHeaderH + (results.length * rowHeight) + medianRowH + footerHeight + 20;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, width, height);
+
+      drawRoundedRect(ctx, 16, 16, width - 32, height - 32, 20);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#1e293b';
+      ctx.stroke();
+
+      drawRoundedRect(ctx, 16, 16, width - 32, 6, 4);
+      const grad = ctx.createLinearGradient(16, 0, width - 16, 0);
+      grad.addColorStop(0, '#10b981');
+      grad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 24px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillText(truncateCanvasText(ctx, `[${state.platform.toUpperCase()}] ${state.leagueName} — Weekly Median Heatmap`, width - 360), sidePad + 8, 64);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 13px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillText(`Green = Finished Top Half (+1 Median Win)  •  Red = Finished Bottom Half (+1 Median Loss)  •  ${getScoringRulesSummary()}`, sidePad + 8, 90);
+
+      const legendX = width - sidePad - 245;
+      drawRoundedRect(ctx, legendX, 46, 114, 28, 8);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+      ctx.fill();
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '700 11px Inter, system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('▲ ABOVE MEDIAN', legendX + 57, 64);
+
+      drawRoundedRect(ctx, legendX + 122, 46, 114, 28, 8);
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.2)';
+      ctx.fill();
+      ctx.fillStyle = '#fda4af';
+      ctx.fillText('▼ BELOW MEDIAN', legendX + 179, 64);
+
+      const tableTop = headerHeight;
+      const startX = sidePad;
+      ctx.fillStyle = '#151e2e';
+      ctx.fillRect(17, tableTop, width - 34, tableHeaderH);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 11px Inter, system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('SIM RANK & TEAM', startX + 8, tableTop + 26);
+
+      ctx.textAlign = 'center';
+      for (let w = 0; w < weeks; w++) {
+        const cx = startX + teamColW + (w * weekColW) + weekColW / 2;
+        ctx.fillText(`WK ${w + 1}`, cx, tableTop + 26);
+      }
+      const sumX = startX + teamColW + (weeks * weekColW) + summaryColW / 2;
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText('MED REC', sumX, tableTop + 26);
+
+      results.forEach((r, idx) => {
+        const y = tableTop + tableHeaderH + (idx * rowHeight);
+
+        if (idx % 2 === 1) {
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.22)';
+          ctx.fillRect(17, y, width - 34, rowHeight);
+        }
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.fillText(`#${r.simRank}`, startX + 8, y + 28);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 13px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(truncateCanvasText(ctx, r.name, teamColW - 48), startX + 42, y + 28);
+
+        for (let w = 0; w < weeks; w++) {
+          const score = r.weeklyScores[w];
+          const med = medians[w];
+          const cellX = startX + teamColW + (w * weekColW) + 3;
+          const cellY = y + 4;
+          const cellW = weekColW - 6;
+          const cellH = rowHeight - 8;
+
+          let bg = 'rgba(245, 158, 11, 0.18)';
+          let txt = '#fcd34d';
+          if (score > med) {
+            bg = 'rgba(16, 185, 129, 0.22)';
+            txt = '#6ee7b7';
+          } else if (score < med) {
+            bg = 'rgba(244, 63, 94, 0.17)';
+            txt = '#fda4af';
+          }
+
+          drawRoundedRect(ctx, cellX, cellY, cellW, cellH, 6);
+          ctx.fillStyle = bg;
+          ctx.fill();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = txt;
+          ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.fillText(score.toFixed(1), cellX + cellW / 2, cellY + 24);
+        }
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 13px "JetBrains Mono", monospace';
+        ctx.fillText(formatRecord(r.medW, r.medL, r.medT), sumX, y + 28);
+
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(18, y + rowHeight);
+        ctx.lineTo(width - 18, y + rowHeight);
+        ctx.stroke();
+      });
+
+      const medRowY = tableTop + tableHeaderH + (results.length * rowHeight);
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(17, medRowY, width - 34, medianRowH);
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(17, medRowY);
+      ctx.lineTo(width - 17, medRowY);
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '800 12px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillText('LEAGUE WEEKLY MEDIAN', startX + 8, medRowY + 28);
+
+      ctx.textAlign = 'center';
+      ctx.font = '800 12px "JetBrains Mono", monospace';
+      for (let w = 0; w < weeks; w++) {
+        const cx = startX + teamColW + (w * weekColW) + weekColW / 2;
+        ctx.fillText(medians[w].toFixed(1), cx, medRowY + 28);
+      }
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('—', sumX, medRowY + 28);
+
+      const footerY = height - 30;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 12px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillText(`Sorted by ${getSimModeDisplayTitle()} Rank`, sidePad + 8, footerY);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#10b981';
+      ctx.font = '800 12px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillText('Generated by GridironSim', width - sidePad - 8, footerY);
+
+      return canvas;
+    }
+
+    function exportGraphic(type, action = 'download') {
+      if (!state.lastSimulatedStandings.length) {
+        showToast('Load or simulate a league first!', 'warning');
+        return;
+      }
+
+      const canvas = type === 'heatmap' ? renderHeatmapCanvas() : renderStandingsCanvas();
+      const safeLeagueSlug = state.leagueName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 32) || 'league';
+      const filename = `gridironsim-${type}-${safeLeagueSlug}.png`;
+
+      const triggerDownload = () => {
+        const dataUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast(`Downloaded ${filename}!`, 'success');
+      };
+
+      if (action === 'copy') {
+        canvas.toBlob(async (blob) => {
+          if (!blob) {
+            triggerDownload();
+            return;
+          }
+          try {
+            if (navigator.clipboard && window.ClipboardItem) {
+              await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+              showToast(`Copied ${type === 'heatmap' ? 'Median Heatmap' : 'Standings'} PNG to clipboard — paste right into your league chat!`, 'success');
+            } else {
+              triggerDownload();
+            }
+          } catch (err) {
+            console.warn('Clipboard image write blocked by browser, downloading PNG instead:', err);
+            triggerDownload();
+          }
+        }, 'image/png');
+      } else {
+        triggerDownload();
+      }
+    }
+
+    // =========================================================================
+    // INITIALIZE ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDynastyArchiveFromStorage();
+      loadDemoLeague('espn', false);
+    });
+  </script>
+</body>
+</html>
